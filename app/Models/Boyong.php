@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Boyong extends Model
 {
@@ -50,7 +51,7 @@ class Boyong extends Model
     /**
      * Relasi ke data Siswa (View)
      */
-    public function siswa()
+    public function siswa(): BelongsTo
     {
         return $this->belongsTo(Siswa::class, 'idperson', 'idperson');
     }
@@ -58,12 +59,12 @@ class Boyong extends Model
     /**
      * Relasi ke User (Pengurus yang mengajukan)
      */
-    public function pengurus()
+    public function pengurus(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    public function validator()
+    public function validator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
     }
