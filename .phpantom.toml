@@ -1,0 +1,27 @@
+# Konfigurasi PHPantom LSP untuk Sk3 (mutasi santri / boyong).
+#
+# Hanya memuat override dari default; lihat skema lengkap:
+# https://github.com/PHPantom-dev/phpantom_lsp/raw/main/config-schema.json
+#
+# Catatan: file ini juga dibaca saat `phpantom_lsp analyze` dijalankan (CLI),
+# jadi pengaturan di bawah berlaku untuk LSP maupun analisis manual.
+
+[laravel]
+# Pakai database/schema/mysql-schema.sql (hasil `php artisan schema:dump`)
+# untuk menyimpulkan kolom & tipe model Eloquent.
+[laravel.schema]
+enabled = true
+paths = ["database/schema"]
+
+# Migrasi juga dipindai supaya model yang belum masuk schema dump tetap terbaca.
+# Ini penting di project ini: v_siswa / v_asrama dibuat lewat migrasi
+# `DB::statement`, jadi tidak akan pernah muncul di schema dump.
+[laravel.migrations]
+enabled = true
+
+[diagnostics]
+# Argumen `?T` yang dikirim ke parameter `T` diturunkan jadi warning, bukan error.
+downgrade-nullable-argument-mismatch = true
+# Member access pada subjek yang tipenya belum bisa disimpulkan sering bising
+# (view lintas-schema `v_siswa`/`v_asrama` membuat tipe kolom sulit disimpulkan).
+unresolved-member-access = false

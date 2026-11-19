@@ -1,0 +1,27 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    # Level 0 dulu: hanya menangkap kelas/fungsi yang tidak dikenal, pemanggilan
+    # method yang tidak ada, dan argumen yang jelas salah. Naikkan bertahap
+    # (satu langkah sekali) setelah jumlah errornya turun.
+    level: 0
+
+    paths:
+        - app
+
+    # Jangan analisis kode vendor.
+    excludePaths:
+        - vendor/*
+        - node_modules/*
+
+    # Batas memori: PHPStan default 128M tidak cukup (butuh --memory-limit=1G).
+    # Bisa juga lewat CLI, tapi di sini agar konsisten.
+    #
+    # Cache ditaruh di storage/framework/cache/phpstan (sudah di-gitignore),
+    # supaya hasil analisis tidak ikut ter-commit.
+    tmpDir: storage/framework/cache/phpstan
+
+    # v_siswa / v_asrama adalah view lintas-schema (daruttaqwa_*), bukan tabel
+    # biasa: model memakainya dengan PK string non-incrementing dan
+    # $timestamps = false, sehingga properti dinamis wajar ada di sini.

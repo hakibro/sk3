@@ -63,3 +63,7 @@ AGENTS.md
 .cursor/
 .codex/
 # <<< sensitive / server config <<<
+
+# Config AI tool lokal / skill cache (mesin-spesifik)
+/.agents/
+/.claude/skills/
