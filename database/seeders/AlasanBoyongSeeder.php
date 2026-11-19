@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\AlasanBoyong;
 use Illuminate\Database\Seeder;
 
 class AlasanBoyongSeeder extends Seeder
@@ -22,7 +22,7 @@ class AlasanBoyongSeeder extends Seeder
         ];
 
         foreach ($alasans as $alasan) {
-            \App\Models\AlasanBoyong::create($alasan);
+            AlasanBoyong::create($alasan);
         }
     }
 }

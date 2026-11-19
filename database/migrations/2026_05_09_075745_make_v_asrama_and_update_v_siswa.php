@@ -3,7 +3,8 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-return new class extends Migration {
+return new class extends Migration
+{
     /**
      * Run the migrations.
      */
@@ -24,7 +25,7 @@ return new class extends Migration {
         ");
 
         // 2. Create v_siswa (Simplified)
-        DB::statement("
+        DB::statement('
             CREATE OR REPLACE VIEW v_siswa AS
             SELECT 
                 p.idperson, 
@@ -37,7 +38,7 @@ return new class extends Migration {
             JOIN daruttaqwa_sisda.tbl_siswa s ON p.idperson = s.idperson 
             JOIN v_asrama k ON k.idkelas = s.idkelas 
             WHERE s.status = 1
-        ");
+        ');
     }
 
     /**
@@ -45,7 +46,7 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        DB::statement("DROP VIEW IF EXISTS v_siswa");
-        DB::statement("DROP VIEW IF EXISTS v_asrama");
+        DB::statement('DROP VIEW IF EXISTS v_siswa');
+        DB::statement('DROP VIEW IF EXISTS v_asrama');
     }
 };
