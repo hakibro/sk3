@@ -12,6 +12,7 @@ class RoleUserSeeder extends Seeder
     {
         // 1. Akun Super Admin
         User::updateOrCreate(['email' => 'admin@test.com'], [
+            'username' => 'admin',
             'name' => 'Administrator Sistem',
             'password' => Hash::make('password'),
             'role' => 'admin',
@@ -20,6 +21,7 @@ class RoleUserSeeder extends Seeder
 
         // 2. Akun Pengurus Pusat
         User::updateOrCreate(['email' => 'pusat@test.com'], [
+            'username' => 'pusat',
             'name' => 'H. Ahmad Pusat',
             'password' => Hash::make('password'),
             'role' => 'pengurus_pusat',
@@ -28,6 +30,7 @@ class RoleUserSeeder extends Seeder
 
         // 3. Akun Pengurus Asrama (Contoh: Asrama Sunan Ampel)
         User::updateOrCreate(['email' => 'asrama@test.com'], [
+            'username' => 'asrama',
             'name' => 'Ustadz Asrama',
             'password' => Hash::make('password'),
             'role' => 'pengurus_asrama',

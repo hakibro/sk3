@@ -76,11 +76,24 @@
                     </button>
                 </div>
 
+                @if ($errors->hasAny(['name', 'username', 'email', 'role', 'lembaga', 'password']))
+                    <div class="mb-4 rounded-lg bg-red-50 p-4 text-sm text-red-700">
+                        <p class="font-bold">Data pengurus gagal disimpan:</p>
+                        <ul class="list-disc ml-5">
+                            @foreach (['name', 'username', 'email', 'role', 'lembaga', 'password'] as $field)
+                                @foreach ($errors->get($field) as $message)
+                                    <li>{{ $message }}</li>
+                                @endforeach
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 <div class="overflow-x-auto">
                     <table class="w-full text-left">
                         <thead class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider">
                             <tr>
-                                <th class="px-4 py-3">Nama / Email</th>
+                                <th class="px-4 py-3">Nama / Akun</th>
                                 <th class="px-4 py-3">Role</th>
                                 <th class="px-4 py-3">Wilayah/Lembaga</th>
                                 <th class="px-4 py-3 text-center">Aksi</th>
@@ -91,7 +104,9 @@
                                 <tr class="hover:bg-gray-50/50 transition">
                                     <td class="px-4 py-4">
                                         <div class="font-bold text-gray-800">{{ $user->name }}</div>
-                                        <div class="text-xs text-gray-400">{{ $user->email }}</div>
+                                        <div class="text-xs text-gray-400">
+                                            {{ $user->username ? $user->username.' · ' : '' }}{{ $user->email }}
+                                        </div>
                                     </td>
                                     <td class="px-4 py-4">
                                         <span
@@ -110,7 +125,7 @@
                                     <td class="px-4 py-4 text-center">
                                         <div class="flex items-center justify-center space-x-3">
                                             <button
-                                                @click="$dispatch('open-edit-user', { id: {{ $user->id }}, name: '{{ addslashes($user->name) }}', email: '{{ $user->email }}', role: '{{ $user->role }}', lembaga: '{{ $user->lembaga }}' })"
+                                                @click="$dispatch('open-edit-user', { id: {{ $user->id }}, name: '{{ addslashes($user->name) }}', username: '{{ $user->username }}', email: '{{ $user->email }}', role: '{{ $user->role }}', lembaga: '{{ $user->lembaga }}' })"
                                                 class="text-indigo-400 hover:text-indigo-600 transition" title="Edit pengurus">
                                                 <x-heroicon-o-pencil-square class="h-5 w-5" />
                                             </button>
@@ -259,6 +274,10 @@
                     <x-text-input name="name" class="w-full mt-1" required />
                 </div>
                 <div>
+                    <x-input-label value="Username (opsional)" />
+                    <x-text-input name="username" class="w-full mt-1" autocapitalize="none" autocomplete="off" />
+                </div>
+                <div>
                     <x-input-label value="Email" />
                     <x-text-input name="email" type="email" class="w-full mt-1" required />
                 </div>
@@ -298,6 +317,7 @@
             id: null,
             form: {
                 name: '',
+                username: '',
                 email: '',
                 role: 'pengurus_asrama',
                 lembaga: '',
@@ -306,6 +326,7 @@
             open(user) {
                 this.id = user.id;
                 this.form.name = user.name;
+                this.form.username = user.username || '';
                 this.form.email = user.email;
                 this.form.role = user.role;
                 this.form.lembaga = user.lembaga || '';
@@ -322,6 +343,10 @@
                     <div class="md:col-span-2">
                         <x-input-label value="Nama Lengkap" />
                         <x-text-input x-model="form.name" name="name" class="w-full mt-1" required />
+                    </div>
+                    <div>
+                        <x-input-label value="Username (opsional)" />
+                        <x-text-input x-model="form.username" name="username" class="w-full mt-1" autocapitalize="none" autocomplete="off" />
                     </div>
                     <div>
                         <x-input-label value="Email" />
