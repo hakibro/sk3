@@ -11,127 +11,31 @@
     @endif
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div class="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
-            <h3 class="font-bold text-gray-800">{{ $siswa->nama }}</h3>
-            <p class="mt-1 text-sm text-gray-500">ID {{ $siswa->idperson }}</p>
-            <div class="mt-4 space-y-2 text-sm text-gray-600">
-                <div class="flex justify-between">
-                    <span>Asrama</span>
-                    <span class="font-medium">{{ $siswa->asrama ?? '-' }}</span>
-                </div>
-                <div class="flex justify-between">
-                    <span>Kamar</span>
-                    <span class="font-medium">{{ $siswa->kamar ?? '-' }}</span>
-                </div>
-                <div class="flex justify-between">
-                    <span>Sisa Tagihan</span>
-                    <span id="sisa-tagihan" class="font-bold {{ $kelayakan['sisa_tagihan'] > 0 ? 'text-red-600' : 'text-green-600' }}">
-                        {{ $kelayakan['formatted_tagihan'] }}
-                    </span>
+        {{-- Grup informasi: data santri dan rincian tagihannya. --}}
+        <div class="space-y-6 lg:col-span-2">
+            <div class="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
+                <h3 class="font-bold text-gray-800">{{ $siswa->nama }}</h3>
+                <p class="mt-1 text-sm text-gray-500">ID {{ $siswa->idperson }}</p>
+                <div class="mt-4 space-y-2 text-sm text-gray-600">
+                    <div class="flex justify-between">
+                        <span>Asrama</span>
+                        <span class="font-medium">{{ $siswa->asrama ?? '-' }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Kamar</span>
+                        <span class="font-medium">{{ $siswa->kamar ?? '-' }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Sisa Tagihan</span>
+                        <span id="sisa-tagihan" class="font-bold {{ $kelayakan['sisa_tagihan'] > 0 ? 'text-red-600' : 'text-green-600' }}">
+                            {{ $kelayakan['formatted_tagihan'] }}
+                        </span>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="lg:col-span-2 rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
-            @if ($kelayakan['pengajuan_aktif'])
-                <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
-                    Santri ini sudah memiliki pengajuan aktif dengan status
-                    <strong>{{ strtoupper($kelayakan['pengajuan_aktif']->status) }}</strong>.
-                </div>
-            @else
-                <form action="{{ route('boyong.store') }}" method="POST" class="space-y-4">
-                    @csrf
-                    <input type="hidden" name="idperson" value="{{ $siswa->idperson }}">
-
-                    <div>
-                        <x-input-label for="tanggal_boyong" value="Tanggal Boyong" />
-                        <input id="tanggal_boyong" name="tanggal_boyong" type="date" required
-                            value="{{ $tanggalBoyong }}"
-                            x-data @change="muatTagihan()"
-                            class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                        <p class="mt-1 text-xs text-gray-500">Jika tanggal boyong lebih dari tanggal {{ \App\Models\AppSetting::cutOffTanggalMax() }}, tagihan lembaga yang dicentang untuk bulan pengajuan wajib dilunasi.</p>
-                        <x-input-error :messages="$errors->get('tanggal_boyong')" class="mt-2" />
-                    </div>
-
-                    <div>
-                        <x-input-label for="kos_makan_bulan_berjalan" value="Nominal Kos Makan Bulan Berjalan" />
-                        <input id="kos_makan_bulan_berjalan" name="kos_makan_bulan_berjalan" type="number" min="0" step="1"
-                            value="{{ old('kos_makan_bulan_berjalan', 0) }}"
-                            class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                            placeholder="0">
-                        <x-input-error :messages="$errors->get('kos_makan_bulan_berjalan')" class="mt-2" />
-                    </div>
-
-                    <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                        <x-input-label value="Cakupan Boyong" />
-                        <p class="mt-1 text-xs text-gray-500">Tandai lembaga yang menjadi alasan santri tidak lagi beraktivitas. Cut-off pembayaran diterapkan sesuai centang di bawah ini.</p>
-                        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                            {{-- Asrama selalu masuk cakupan (dipaksa di BoyongService), jadi bukan input yang bisa diubah. --}}
-                            <div class="flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2.5">
-                                <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-indigo-600 text-white" aria-hidden="true">
-                                    <x-heroicon-s-check class="h-3 w-3" />
-                                </span>
-                                <span class="text-sm font-semibold text-gray-700">Asrama</span>
-                                <span class="ml-auto text-xs font-medium text-indigo-700">Selalu aktif</span>
-                            </div>
-                            <label class="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2.5">
-                                <input type="checkbox" name="boyong_scope[madin]" value="1"
-                                    @checked($scope['madin'] ?? false) x-data @change="muatTagihan()"
-                                    class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
-                                <span class="text-sm font-semibold text-gray-700">Madin</span>
-                            </label>
-                            <label class="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2.5">
-                                <input type="checkbox" name="boyong_scope[formal]" value="1"
-                                    @checked($scope['formal'] ?? false) x-data @change="muatTagihan()"
-                                    class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
-                                <span class="text-sm font-semibold text-gray-700">Formal</span>
-                            </label>
-                        </div>
-                        <x-input-error :messages="$errors->get('boyong_scope')" class="mt-2" />
-                    </div>
-
-                    <div x-data="{ kategori: @js(old('alasan_kategori', '')) }">
-                        <x-input-label for="alasan_kategori" value="Klasifikasi Alasan" />
-                        <select id="alasan_kategori" name="alasan_kategori" x-model="kategori" required
-                            class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                        >
-                            <option value="">Pilih alasan</option>
-                            @foreach ($alasans as $alasan)
-                                <option value="{{ $alasan->nama_alasan }}" @selected(old('alasan_kategori') === $alasan->nama_alasan)>{{ $alasan->nama_alasan }}</option>
-                            @endforeach
-                            <option value="Lainnya" @selected(old('alasan_kategori') === 'Lainnya')>Lainnya</option>
-                        </select>
-                        <x-input-error :messages="$errors->get('alasan_kategori')" class="mt-2" />
-
-                        <div x-show="kategori === 'Lainnya'" x-cloak class="mt-3">
-                            <x-input-label for="alasan_lainnya" value="Alasan Lainnya" />
-                            <input id="alasan_lainnya" name="alasan_lainnya" type="text"
-                                value="{{ old('alasan_lainnya') }}"
-                                class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                                placeholder="Tulis klasifikasi alasan">
-                            <x-input-error :messages="$errors->get('alasan_lainnya')" class="mt-2" />
-                        </div>
-                    </div>
-
-                    <div>
-                        <x-input-label for="alasan_detail" value="Detail Alasan Pengurus" />
-                        <textarea id="alasan_detail" name="alasan_detail" rows="5" required
-                            class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                            placeholder="Contoh: Dijemput wali santri setelah menyelesaikan proses administrasi pondok.">{{ old('alasan_detail') }}</textarea>
-                        <x-input-error :messages="$errors->get('alasan_detail')" class="mt-2" />
-                    </div>
-
-                    <div class="flex flex-col gap-3 border-t pt-4 md:flex-row md:items-center md:justify-between">
-                        <p class="text-sm text-gray-500">
-                            {{ Auth::user()->isPusat() ? 'Pengurus pusat akan langsung membuat surat approved.' : 'Pengajuan akan masuk ke antrean validasi pengurus pusat.' }}
-                        </p>
-                        <x-primary-button class="justify-center">
-                            <x-heroicon-o-paper-airplane class="h-4 w-4 mr-2" /> Proses SK3
-                        </x-primary-button>
-                    </div>
-                </form>
-
-                <div id="rincian-tagihan" class="mt-6">
+            @unless ($kelayakan['pengajuan_aktif'])
+                <div id="rincian-tagihan">
                 @if ($kelayakan['sisa_tagihan'] > 0)
                 <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
                     Santri masih memiliki tagihan. Pengajuan tetap bisa dibuat, dan informasi ini akan disimpan untuk proses cut pembayaran.
@@ -193,6 +97,110 @@
                 </div>
                 @endif
                 </div>
+            @endunless
+        </div>
+
+        {{-- Grup input boyong. Di layar kecil tampil setelah informasi santri. --}}
+        <div class="self-start rounded-xl border border-gray-100 bg-white p-5 shadow-sm lg:order-first">
+            <h3 class="mb-4 font-bold text-gray-800">Input Boyong</h3>
+
+            @if ($kelayakan['pengajuan_aktif'])
+                <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+                    Santri ini sudah memiliki pengajuan aktif dengan status
+                    <strong>{{ strtoupper($kelayakan['pengajuan_aktif']->status) }}</strong>.
+                </div>
+            @else
+                <form action="{{ route('boyong.store') }}" method="POST" class="space-y-4">
+                    @csrf
+                    <input type="hidden" name="idperson" value="{{ $siswa->idperson }}">
+
+                    <div>
+                        <x-input-label for="tanggal_boyong" value="Tanggal Boyong" />
+                        <input id="tanggal_boyong" name="tanggal_boyong" type="date" required
+                            value="{{ $tanggalBoyong }}"
+                            x-data @change="muatTagihan()"
+                            class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                        <p class="mt-1 text-xs text-gray-500">Jika tanggal boyong lebih dari tanggal {{ \App\Models\AppSetting::cutOffTanggalMax() }}, tagihan lembaga yang dicentang untuk bulan pengajuan wajib dilunasi.</p>
+                        <x-input-error :messages="$errors->get('tanggal_boyong')" class="mt-2" />
+                    </div>
+
+                    <div>
+                        <x-input-label for="kos_makan_bulan_berjalan" value="Nominal Kos Makan Bulan Berjalan" />
+                        <input id="kos_makan_bulan_berjalan" name="kos_makan_bulan_berjalan" type="number" min="0" step="1"
+                            value="{{ old('kos_makan_bulan_berjalan', 0) }}"
+                            class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                            placeholder="0">
+                        <x-input-error :messages="$errors->get('kos_makan_bulan_berjalan')" class="mt-2" />
+                    </div>
+
+                    <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
+                        <x-input-label value="Cakupan Boyong" />
+                        <p class="mt-1 text-xs text-gray-500">Tandai lembaga yang menjadi alasan santri tidak lagi beraktivitas. Cut-off pembayaran diterapkan sesuai centang di bawah ini.</p>
+                        <div class="mt-3 grid grid-cols-1 gap-3">
+                            {{-- Asrama selalu masuk cakupan (dipaksa di BoyongService), jadi bukan input yang bisa diubah. --}}
+                            <div class="flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2.5">
+                                <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-indigo-600 text-white" aria-hidden="true">
+                                    <x-heroicon-s-check class="h-3 w-3" />
+                                </span>
+                                <span class="text-sm font-semibold text-gray-700">Asrama</span>
+                                <span class="ml-auto text-xs font-medium text-indigo-700">Selalu aktif</span>
+                            </div>
+                            <label class="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2.5">
+                                <input type="checkbox" name="boyong_scope[madin]" value="1"
+                                    @checked($scope['madin'] ?? false) x-data @change="muatTagihan()"
+                                    class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                <span class="text-sm font-semibold text-gray-700">Madin</span>
+                            </label>
+                            <label class="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2.5">
+                                <input type="checkbox" name="boyong_scope[formal]" value="1"
+                                    @checked($scope['formal'] ?? false) x-data @change="muatTagihan()"
+                                    class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                <span class="text-sm font-semibold text-gray-700">Formal</span>
+                            </label>
+                        </div>
+                        <x-input-error :messages="$errors->get('boyong_scope')" class="mt-2" />
+                    </div>
+
+                    <div x-data="{ kategori: @js(old('alasan_kategori', '')) }">
+                        <x-input-label for="alasan_kategori" value="Klasifikasi Alasan" />
+                        <select id="alasan_kategori" name="alasan_kategori" x-model="kategori" required
+                            class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                        >
+                            <option value="">Pilih alasan</option>
+                            @foreach ($alasans as $alasan)
+                                <option value="{{ $alasan->nama_alasan }}" @selected(old('alasan_kategori') === $alasan->nama_alasan)>{{ $alasan->nama_alasan }}</option>
+                            @endforeach
+                            <option value="Lainnya" @selected(old('alasan_kategori') === 'Lainnya')>Lainnya</option>
+                        </select>
+                        <x-input-error :messages="$errors->get('alasan_kategori')" class="mt-2" />
+
+                        <div x-show="kategori === 'Lainnya'" x-cloak class="mt-3">
+                            <x-input-label for="alasan_lainnya" value="Alasan Lainnya" />
+                            <input id="alasan_lainnya" name="alasan_lainnya" type="text"
+                                value="{{ old('alasan_lainnya') }}"
+                                class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                placeholder="Tulis klasifikasi alasan">
+                            <x-input-error :messages="$errors->get('alasan_lainnya')" class="mt-2" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <x-input-label for="alasan_detail" value="Detail Alasan Pengurus" />
+                        <textarea id="alasan_detail" name="alasan_detail" rows="5" required
+                            class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                            placeholder="Contoh: Dijemput wali santri setelah menyelesaikan proses administrasi pondok.">{{ old('alasan_detail') }}</textarea>
+                        <x-input-error :messages="$errors->get('alasan_detail')" class="mt-2" />
+                    </div>
+
+                    <div class="flex flex-col gap-3 border-t pt-4">
+                        <p class="text-sm text-gray-500">
+                            {{ Auth::user()->isPusat() ? 'Pengurus pusat akan langsung membuat surat approved.' : 'Pengajuan akan masuk ke antrean validasi pengurus pusat.' }}
+                        </p>
+                        <x-primary-button class="justify-center">
+                            <x-heroicon-o-paper-airplane class="h-4 w-4 mr-2" /> Proses SK3
+                        </x-primary-button>
+                    </div>
+                </form>
             @endif
         </div>
     </div>
