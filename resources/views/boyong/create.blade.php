@@ -66,11 +66,14 @@
                         <x-input-label value="Cakupan Boyong" />
                         <p class="mt-1 text-xs text-gray-500">Tandai lembaga yang menjadi alasan santri tidak lagi beraktivitas. Cut-off pembayaran diterapkan sesuai centang di bawah ini.</p>
                         <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                            <label class="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2.5">
-                                <input type="checkbox" name="boyong_scope[asrama]" value="1" checked disabled
-                                    class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                            {{-- Asrama selalu masuk cakupan (dipaksa di BoyongService), jadi bukan input yang bisa diubah. --}}
+                            <div class="flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2.5">
+                                <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-indigo-600 text-white" aria-hidden="true">
+                                    <x-heroicon-s-check class="h-3 w-3" />
+                                </span>
                                 <span class="text-sm font-semibold text-gray-700">Asrama</span>
-                            </label>
+                                <span class="ml-auto text-xs font-medium text-indigo-700">Selalu aktif</span>
+                            </div>
                             <label class="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2.5">
                                 <input type="checkbox" name="boyong_scope[madin]" value="1"
                                     @checked($scope['madin'] ?? false) x-data @change="muatTagihan()"
