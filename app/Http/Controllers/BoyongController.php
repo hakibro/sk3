@@ -86,7 +86,7 @@ class BoyongController extends Controller
     /**
      * Form pengajuan boyong (Halaman detail siswa)
      */
-    public function create($idperson)
+    public function create(Request $request, $idperson)
     {
         if (! Auth::user()->isAsrama() && ! Auth::user()->isPusat()) {
             abort(403, 'Hanya pengurus asrama atau pengurus pusat yang dapat membuat SK3.');
@@ -98,11 +98,16 @@ class BoyongController extends Controller
             abort(403, 'Anda tidak memiliki akses ke santri di asrama lain.');
         }
 
+        $request->validate(['tanggal_boyong' => 'nullable|date', 'boyong_scope' => 'nullable|array']);
+        $tanggalBoyong = $request->query('tanggal_boyong') ?: old('tanggal_boyong', now()->toDateString());
+
+        $scope = (array) ($request->query('boyong_scope') ?: old('boyong_scope', []));
+
         // Cek kelayakan lewat Service
-        $kelayakan = $this->boyongService->cekKelayakanBoyong($idperson);
+        $kelayakan = $this->boyongService->cekKelayakanBoyong($idperson, $tanggalBoyong, $scope);
         $alasans = AlasanBoyong::orderBy('nama_alasan')->get();
 
-        return view('boyong.create', compact('siswa', 'kelayakan', 'alasans'));
+        return view('boyong.create', compact('siswa', 'kelayakan', 'alasans', 'tanggalBoyong', 'scope'));
     }
 
     /**
@@ -185,7 +190,7 @@ class BoyongController extends Controller
         }
 
         // Cetak SK3 hanya bila seluruh sisa tagihan aktif telah lunas (sisa potongan kos makan/SPP).
-        $sisaTagihanSaatIni = $this->boyongService->getTotalBelumLunasSaatIni($boyong->idperson);
+        $sisaTagihanSaatIni = $this->boyongService->getTotalBelumLunasSaatIni($boyong);
 
         if ($sisaTagihanSaatIni > 0) {
             return back()->with('error', 'SK3 belum bisa dicetak karena masih ada sisa tagihan Rp '.number_format($sisaTagihanSaatIni, 0, ',', '.').'. Lunasi sisa potongan (kos makan/SPP) terlebih dahulu.');
@@ -208,7 +213,7 @@ class BoyongController extends Controller
             abort(403, 'Anda tidak memiliki akses ke surat ini.');
         }
 
-        $sisaTagihanSaatIni = $this->boyongService->getTotalBelumLunasSaatIni($boyong->idperson);
+        $sisaTagihanSaatIni = $this->boyongService->getTotalBelumLunasSaatIni($boyong);
 
         if ($sisaTagihanSaatIni <= 0 && ! $boyong->pembayaran_belum_lunas) {
             return back()->with('error', 'Surat keterangan pengajuan hanya diperlukan untuk pengajuan yang masih memiliki catatan tagihan.');

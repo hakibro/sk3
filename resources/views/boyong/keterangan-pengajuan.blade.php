@@ -198,11 +198,11 @@
                 <td>: {{ $boyong->siswa->kamar ?? '-' }}</td>
             </tr>
             <tr>
-                <td>Tanggal Pengajuan</td>
+                <td>Tanggal Pembuatan</td>
                 <td>: {{ optional($boyong->created_at)->translatedFormat('d F Y H:i') }}</td>
             </tr>
             <tr>
-                <td>Rencana Tanggal Boyong</td>
+                <td>Tanggal Pengajuan</td>
                 <td>: {{ optional($boyong->tanggal_boyong)->translatedFormat('d F Y') ?? '-' }}</td>
             </tr>
             <tr>
@@ -223,7 +223,7 @@
 
         <p>
             Surat ini bukan SK3 final. SK3 hanya dapat dicetak setelah seluruh syarat boyong terpenuhi,
-            yaitu tagihan santri sampai bulan berjalan telah dilunasi atau telah diselesaikan sesuai ketentuan pembayaran.
+            yaitu tagihan santri sesuai cakupan boyong sampai batas bulan pengajuan telah dilunasi atau telah diselesaikan sesuai ketentuan pembayaran.
         </p>
 
         <div class="summary">
@@ -231,7 +231,7 @@
             Total tagihan saat pengajuan: <strong>Rp {{ number_format($boyong->total_tagihan_saat_pengajuan, 0, ',', '.') }}</strong><br>
             Sisa tagihan saat surat ini dicetak: <strong>Rp {{ number_format($sisaTagihanSaatIni, 0, ',', '.') }}</strong><br>
             Kos makan bulan berjalan: <strong>Rp {{ number_format($boyong->kos_makan_bulan_berjalan, 0, ',', '.') }}</strong><br>
-            SPP bulan berjalan: <strong>{{ $boyong->spp_bulan_berjalan_full ? 'Tagihan full karena tanggal boyong lebih dari tanggal 6' : 'Dapat dicut karena tanggal boyong sampai tanggal 6' }}</strong>
+            Tagihan bulan pengajuan: <strong>{{ $boyong->spp_bulan_berjalan_full ? 'Wajib dilunasi karena tanggal boyong lebih dari tanggal '.\App\Models\AppSetting::cutOffTanggalMax() : 'Dicut karena tanggal boyong sampai tanggal '.\App\Models\AppSetting::cutOffTanggalMax() }}</strong>
         </div>
 
         <h3>Rincian Tagihan Saat Pengajuan</h3>

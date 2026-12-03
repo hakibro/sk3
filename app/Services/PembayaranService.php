@@ -79,6 +79,54 @@ class PembayaranService
         );
     }
 
+    /**
+     * Unit dan batas bulan tagihan boyong. Tagihan dengan tgl_jurnal sebelum batas
+     * wajib dilunasi; mulai batas ke atas dinonaktifkan.
+     *
+     * Unit lembaga yang dicentang: bila tanggal boyong > batas tanggal, bulan pengajuan
+     * ikut dilunasi; selain itu hanya sampai bulan sebelumnya.
+     * Kantin selalu di-cut mulai bulan pengajuan (kos makan bulan berjalan diinput manual).
+     *
+     * @param  array<string, bool>  $scope  e.g. ['asrama'=>true,'madin'=>false,'formal'=>false]
+     * @return array{units: array<int, string>, lembaga: string, kantin: string}
+     */
+    public function batasTagihanBoyong(string $tanggalBoyong, int $batasTanggal, array $scope): array
+    {
+        $tanggal = Carbon::parse($tanggalBoyong);
+        $bulanPengajuan = $tanggal->copy()->startOfMonth();
+
+        return [
+            'units' => array_merge(
+                ! empty($scope['asrama']) ? self::UNIT_ASRAMA : [],
+                ! empty($scope['madin']) ? self::UNIT_MADIN : [],
+                ! empty($scope['formal']) ? self::UNIT_FORMAL : [],
+                self::UNIT_KANTIN,
+            ),
+            'lembaga' => ($tanggal->day > $batasTanggal ? $bulanPengajuan->copy()->addMonth() : $bulanPengajuan)->toDateString(),
+            'kantin' => $bulanPengajuan->toDateString(),
+        ];
+    }
+
+    /**
+     * Kondisi SQL tagihan wajib lunas. Tanpa batas boyong: semua unit yang sudah jatuh tempo.
+     *
+     * @return array{0: string, 1: string, 2: array<int, string>} [filter unit, filter tanggal, bindings]
+     */
+    protected function filterTagihan(?array $batas): array
+    {
+        if (! $batas) {
+            return ['1 = 1', 'iis.tgl_jurnal < NOW()', []];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($batas['units']), '?'));
+
+        return [
+            "iis.idunit IN ({$placeholders})",
+            "iis.tgl_jurnal < CASE WHEN iis.idunit = 'KANTIN' THEN ? ELSE ? END",
+            [...$batas['units'], $batas['kantin'], $batas['lembaga']],
+        ];
+    }
+
     public function refreshStatusLunasSiswa(string $idperson): void
     {
         $periodes = $this->periodesAktif();
@@ -193,10 +241,11 @@ class PembayaranService
     /**
      * Hanya item yang masih punya sisa tagihan.
      */
-    public function getDetailBelumLunas(string $idperson, ?array $periodes = null): array
+    public function getDetailBelumLunas(string $idperson, ?array $periodes = null, ?array $batas = null): array
     {
         $periodes = $periodes ?? $this->periodesAktif();
         $placeholders = implode(',', array_fill(0, count($periodes), '?'));
+        [$unit, $jatuhTempo, $filter] = $this->filterTagihan($batas);
 
         return DB::select("
             SELECT
@@ -217,10 +266,11 @@ class PembayaranService
             WHERE iis.idperson = ?
               AND iis.idperiode IN ({$placeholders})
               AND iis.status = '1'
-              AND iis.tgl_jurnal < NOW()
+              AND {$unit}
+              AND {$jatuhTempo}
               AND (iis.jml_kredit - iis.jml_debet) > 0
             ORDER BY lunas DESC, idperiode DESC, tgl_jurnal, judul ASC
-        ", array_merge([$idperson], $periodes));
+        ", array_merge([$idperson], $periodes, $filter));
     }
 
     /**
@@ -264,10 +314,11 @@ class PembayaranService
     /**
      * Total rupiah kurang bayar siswa saat ini.
      */
-    public function getTotalBelumLunas(string $idperson, ?array $periodes = null): int
+    public function getTotalBelumLunas(string $idperson, ?array $periodes = null, ?array $batas = null): int
     {
         $periodes = $periodes ?? $this->periodesAktif();
         $placeholders = implode(',', array_fill(0, count($periodes), '?'));
+        [$unit, $jatuhTempo, $filter] = $this->filterTagihan($batas);
 
         $summary = DB::selectOne("
             SELECT
@@ -282,18 +333,17 @@ class PembayaranService
             WHERE iis.idperson = ?
               AND iis.idperiode IN ({$placeholders})
               AND iis.status = '1'
-              AND iis.tgl_jurnal < NOW()
-        ", array_merge([$idperson], $periodes));
+              AND {$unit}
+              AND {$jatuhTempo}
+        ", array_merge([$idperson], $periodes, $filter));
 
         return (int) ($summary->total_tunggakan ?? 0);
     }
 
     /**
-     * Jalankan cut-off pembayaran boyong: set status='0' pada baris tagihan
-     * (ips_siswa) unit terpilih di periode aktif, dari tanggal boyong s.d. akhir periode.
-     *
-     * Aturan SPP bulan berjalan: untuk unit asrama, baris bulan berjalan TIDAK di-cut
-     * bila tanggal boyong > batas tanggal (day > threshold) karena SPP tetap full.
+     * Jalankan cut-off pembayaran boyong: set status='0' pada semua baris tagihan
+     * (ips_siswa) unit terpilih mulai batas tanggal boyong, lintas periode.
+     * Lihat batasTagihanBoyong() untuk aturan batas bulan per unit.
      *
      * @param  array<string, bool>  $scope  e.g. ['asrama'=>true,'madin'=>false,'formal'=>false]
      * @return array list ipssiswa (PK) baris yang berhasil di-set status 0
@@ -302,92 +352,25 @@ class PembayaranService
         string $idperson,
         array $scope,
         string $tanggalBoyong,
-        int $batasTanggal,
-        ?array $periodeAktif = null
+        int $batasTanggal
     ): array {
-        $periode = $periodeAktif ?? $this->periodeAktif();
-        $idperiode = $periode['idperiode'];
-        $tglAkhir = $periode['tglakhir'];
+        [$unit, $jatuhTempo, $filter] = $this->filterTagihan(
+            $this->batasTagihanBoyong($tanggalBoyong, $batasTanggal, $scope)
+        );
 
-        if (! $tglAkhir) {
-            return [];
-        }
+        $where = "iis.idperson = ?
+              AND iis.status = '1'
+              AND {$unit}
+              AND NOT ({$jatuhTempo})";
+        $bindings = array_merge([$idperson], $filter);
 
-        $idunits = collect()
-            ->when(! empty($scope['asrama']), fn ($c) => $c->concat(self::UNIT_ASRAMA))
-            ->when(! empty($scope['madin']), fn ($c) => $c->concat(self::UNIT_MADIN))
-            ->when(! empty($scope['formal']), fn ($c) => $c->concat(self::UNIT_FORMAL))
-            ->concat(self::UNIT_KANTIN)
-            ->unique()
-            ->values();
+        return DB::transaction(function () use ($where, $bindings) {
+            $targets = DB::select("SELECT iis.ipssiswa FROM daruttaqwa_trans.ips_siswa iis WHERE {$where} FOR UPDATE", $bindings);
 
-        if ($idunits->isEmpty()) {
-            return [];
-        }
+            DB::update("UPDATE daruttaqwa_trans.ips_siswa iis SET iis.status = '0' WHERE {$where}", $bindings);
 
-        $unitPlaceholders = implode(',', array_fill(0, $idunits->count(), '?'));
-
-        // Set baris yang awalnya berstatus 1 dan akan di-cut.
-        $cut = collect();
-
-        DB::transaction(function () use ($idperson, $idperiode, $idunits, $unitPlaceholders, $tanggalBoyong, $tglAkhir, $batasTanggal, &$cut) {
-            // 1. Kumpulkan & cut semua baris unit terpilih di periode aktif mulai tanggal boyong s.d. akhir periode.
-            $targets = DB::select("
-                SELECT ipssiswa
-                FROM daruttaqwa_trans.ips_siswa
-                WHERE idperson = ?
-                  AND idperiode = ?
-                  AND status = '1'
-                  AND idunit IN ({$unitPlaceholders})
-                  AND tgl_jurnal >= ?
-                  AND tgl_jurnal <= ?
-            ", array_merge([$idperson, $idperiode], $idunits->all(), [$tanggalBoyong, $tglAkhir]));
-
-            DB::update("
-                UPDATE daruttaqwa_trans.ips_siswa
-                SET status = '0'
-                WHERE idperson = ?
-                  AND idperiode = ?
-                  AND status = '1'
-                  AND idunit IN ({$unitPlaceholders})
-                  AND tgl_jurnal >= ?
-                  AND tgl_jurnal <= ?
-            ", array_merge([$idperson, $idperiode], $idunits->all(), [$tanggalBoyong, $tglAkhir]));
-
-            $cut = collect($targets)->map(fn ($row) => $row->ipssiswa);
-
-            // 2. Aturan SPP bulan berjalan (asrama): bila tanggal boyong > batas tanggal,
-            //    baris SPP bulan berjalan dikembalikan agar tetap full (tidak ter-cut).
-            $dayBoyong = (int) Carbon::parse($tanggalBoyong)->day;
-            if ($dayBoyong > $batasTanggal && in_array('07', $idunits->all(), true)) {
-                $bulanBerjalanAwal = Carbon::parse($tanggalBoyong)->startOfMonth()->toDateString();
-                $restored = DB::select("
-                    SELECT ipssiswa
-                    FROM daruttaqwa_trans.ips_siswa
-                    WHERE idperson = ?
-                      AND idperiode = ?
-                      AND idunit = '07'
-                      AND tgl_jurnal >= ?
-                      AND tgl_jurnal < ?
-                ", [$idperson, $idperiode, $bulanBerjalanAwal, Carbon::parse($bulanBerjalanAwal)->addMonth()->toDateString()]);
-
-                DB::update("
-                    UPDATE daruttaqwa_trans.ips_siswa
-                    SET status = '1'
-                    WHERE idperson = ?
-                      AND idperiode = ?
-                      AND idunit = '07'
-                      AND tgl_jurnal >= ?
-                      AND tgl_jurnal < ?
-                ", [$idperson, $idperiode, $bulanBerjalanAwal, Carbon::parse($bulanBerjalanAwal)->addMonth()->toDateString()]);
-
-                // Baris yang dipulihkan tidak lagi dianggap ter-cut.
-                $restoredIds = collect($restored)->map(fn ($row) => $row->ipssiswa);
-                $cut = $cut->diff($restoredIds)->values();
-            }
+            return array_map(fn ($row) => $row->ipssiswa, $targets);
         });
-
-        return $cut->all();
     }
 
     /**
