@@ -17,11 +17,15 @@ class BoyongService
         protected PembayaranService $pembayaranService
     ) {}
 
-    public function cekKelayakanBoyong(string $idperson): array
+    /**
+     * Tagihan yang dihitung mengikuti cakupan dan tanggal boyong (default hari ini).
+     */
+    public function cekKelayakanBoyong(string $idperson, ?string $tanggalBoyong = null, array $scope = []): array
     {
         $siswa = Siswa::findOrFail($idperson);
-        $sisaTagihan = $this->pembayaranService->getTotalBelumLunas($idperson);
-        $detailBelumLunas = $this->pembayaranService->getDetailBelumLunas($idperson);
+        $batas = $this->batasTagihan($tanggalBoyong ?? now()->toDateString(), $scope);
+        $sisaTagihan = $this->pembayaranService->getTotalBelumLunas($idperson, batas: $batas);
+        $detailBelumLunas = $this->pembayaranService->getDetailBelumLunas($idperson, batas: $batas);
         $pengajuanAktif = Boyong::where('idperson', $idperson)
             ->whereIn('status', ['pending', 'approved'])
             ->latest()
@@ -46,7 +50,7 @@ class BoyongService
             throw new RuntimeException('Anda hanya dapat mengajukan santri dari asrama Anda.');
         }
 
-        $kelayakan = $this->cekKelayakanBoyong($idperson);
+        $kelayakan = $this->cekKelayakanBoyong($idperson, $data['tanggal_boyong'], $data['boyong_scope'] ?? []);
 
         if ($kelayakan['pengajuan_aktif']) {
             throw new RuntimeException('Santri ini sudah memiliki pengajuan boyong yang masih aktif.');
@@ -145,9 +149,26 @@ class BoyongService
         return $cutRows;
     }
 
-    public function getTotalBelumLunasSaatIni(string $idperson): int
+    /**
+     * Sisa tagihan wajib lunas boyong yang belum dibayar saat ini.
+     */
+    public function getTotalBelumLunasSaatIni(Boyong $boyong): int
     {
-        return $this->pembayaranService->getTotalBelumLunas($idperson);
+        $tanggalBoyong = optional($boyong->tanggal_boyong)->toDateString() ?? now()->toDateString();
+
+        return $this->pembayaranService->getTotalBelumLunas(
+            $boyong->idperson,
+            batas: $this->batasTagihan($tanggalBoyong, $boyong->boyong_scope ?: [])
+        );
+    }
+
+    protected function batasTagihan(string $tanggalBoyong, array $scope): array
+    {
+        return $this->pembayaranService->batasTagihanBoyong(
+            $tanggalBoyong,
+            AppSetting::cutOffTanggalMax(),
+            $this->normalisasiScope($scope)
+        );
     }
 
     public function buatPayloadTagihanTerakhir(Boyong $boyong): array

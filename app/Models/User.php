@@ -10,8 +10,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Validation\Rule;
 
-#[Fillable(['name', 'email', 'password', 'role', 'lembaga'])]
+#[Fillable(['name', 'username', 'email', 'password', 'role', 'lembaga'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -28,6 +29,24 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+        ];
+    }
+
+    /**
+     * Aturan validasi username. Karakter "@" sengaja ditolak agar username
+     * tidak bisa tertukar dengan email saat login.
+     *
+     * @return array<int, mixed>
+     */
+    public static function usernameRules(?int $ignoreId = null): array
+    {
+        return [
+            'nullable',
+            'string',
+            'min:3',
+            'max:50',
+            'regex:/\A[a-z0-9._-]+\z/',
+            Rule::unique(self::class, 'username')->ignore($ignoreId),
         ];
     }
 

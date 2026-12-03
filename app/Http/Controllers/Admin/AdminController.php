@@ -32,6 +32,7 @@ class AdminController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
+            'username' => User::usernameRules(),
             'email' => 'required|string|email|max:255|unique:users',
             'role' => 'required|in:pengurus_asrama,pengurus_pusat',
             'lembaga' => 'required_if:role,pengurus_asrama|nullable',
@@ -40,6 +41,7 @@ class AdminController extends Controller
 
         User::create([
             'name' => $request->name,
+            'username' => $request->username,
             'email' => $request->email,
             'role' => $request->role,
             'lembaga' => $request->role === 'pengurus_asrama' ? $request->lembaga : null,
@@ -55,6 +57,7 @@ class AdminController extends Controller
 
         $request->validate([
             'name' => 'required|string|max:255',
+            'username' => User::usernameRules($user->id),
             'email' => 'required|string|email|max:255|unique:users,email,'.$id,
             'role' => 'required|in:pengurus_asrama,pengurus_pusat',
             'lembaga' => 'required_if:role,pengurus_asrama|nullable',
@@ -62,6 +65,7 @@ class AdminController extends Controller
         ]);
 
         $user->name = $request->name;
+        $user->username = $request->username;
         $user->email = $request->email;
         $user->role = $request->role;
         $user->lembaga = $request->role === 'pengurus_asrama' ? $request->lembaga : null;
