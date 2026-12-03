@@ -20,12 +20,12 @@ class BoyongService
     /**
      * Tagihan yang dihitung mengikuti cakupan dan tanggal boyong (default hari ini).
      */
-    public function cekKelayakanBoyong(string $idperson, ?string $tanggalBoyong = null, array $scope = []): array
+    public function cekKelayakanBoyong(string $idperson, ?string $tanggalBoyong = null, array $scope = [], array $ipssiswaTerCut = []): array
     {
         $siswa = Siswa::findOrFail($idperson);
         $batas = $this->batasTagihan($tanggalBoyong ?? now()->toDateString(), $scope);
-        $sisaTagihan = $this->pembayaranService->getTotalBelumLunas($idperson, batas: $batas);
-        $detailBelumLunas = $this->pembayaranService->getDetailBelumLunas($idperson, batas: $batas);
+        $sisaTagihan = $this->pembayaranService->getTotalBelumLunas($idperson, batas: $batas, ipssiswaTerCut: $ipssiswaTerCut);
+        $detailBelumLunas = $this->pembayaranService->getDetailBelumLunas($idperson, batas: $batas, ipssiswaTerCut: $ipssiswaTerCut);
         $pengajuanAktif = Boyong::where('idperson', $idperson)
             ->whereIn('status', ['pending', 'approved'])
             ->latest()
@@ -57,39 +57,17 @@ class BoyongService
         }
 
         return DB::transaction(function () use ($user, $siswa, $idperson, $data, $kelayakan) {
-            $status = $user->isPusat() ? 'approved' : 'pending';
-            $tanggalBoyong = Carbon::parse($data['tanggal_boyong']);
-            $sisaTagihan = (int) $kelayakan['sisa_tagihan'];
-            $pembayaranBelumLunas = $sisaTagihan > 0;
-            $batasTanggal = AppSetting::cutOffTanggalMax();
-            $sppBulanBerjalanFull = $tanggalBoyong->day > $batasTanggal;
-            $alasanKategori = $data['alasan_kategori'] === 'Lainnya'
-                ? trim($data['alasan_lainnya'] ?? 'Lainnya')
-                : $data['alasan_kategori'];
-            $alasanDetail = trim($data['alasan_detail']);
-            $scope = $this->normalisasiScope($data['boyong_scope'] ?? []);
-
             $boyong = Boyong::create([
                 'idperson' => $idperson,
                 'user_id' => $user->id,
                 'asrama_asal' => $siswa->asrama,
-                'tanggal_boyong' => $tanggalBoyong,
-                'alasan' => $alasanKategori.' - '.$alasanDetail,
-                'alasan_kategori' => $alasanKategori,
-                'alasan_detail' => $alasanDetail,
-                'status' => $status,
+                'status' => $user->isPusat() ? 'approved' : 'pending',
                 'catatan_pusat' => $user->isPusat() ? 'Dibuat langsung oleh pengurus pusat.' : null,
-                'pembayaran_belum_lunas' => $pembayaranBelumLunas,
-                'total_tagihan_saat_pengajuan' => $sisaTagihan,
-                'kos_makan_bulan_berjalan' => (int) ($data['kos_makan_bulan_berjalan'] ?? 0),
-                'spp_bulan_berjalan_full' => $sppBulanBerjalanFull,
-                'status_cut_pembayaran' => $pembayaranBelumLunas ? 'menunggu_cut' : 'tidak_perlu',
-                'snapshot_tagihan' => $this->buatSnapshotTagihan($idperson, $kelayakan, $tanggalBoyong, (int) ($data['kos_makan_bulan_berjalan'] ?? 0), $batasTanggal),
-                'boyong_scope' => $scope,
                 'cut_off_status' => 'belum',
                 'tgl_disetujui' => $user->isPusat() ? now() : null,
                 'approved_by' => $user->isPusat() ? $user->id : null,
                 'public_token' => $user->isPusat() ? $this->generatePublicToken() : null,
+                ...$this->dataPengajuan($idperson, $data, $kelayakan),
             ]);
 
             if ($user->isPusat()) {
@@ -101,6 +79,69 @@ class BoyongService
 
             return $boyong;
         });
+    }
+
+    /**
+     * Ubah pengajuan yang masih pending. Cut-off lama dipulihkan dulu, lalu tagihan
+     * dihitung ulang dan cut-off dijalankan kembali sesuai isian baru.
+     */
+    public function ubahPengajuan(Boyong $boyong, array $data): Boyong
+    {
+        return DB::transaction(function () use ($boyong, $data) {
+            // Dikunci agar tidak berubah selagi pusat menyetujui/menolak.
+            $boyong = Boyong::lockForUpdate()->findOrFail($boyong->id);
+
+            if (! $boyong->bisaDiubahOleh(Auth::user())) {
+                throw new RuntimeException('Pengajuan ini tidak dapat diubah.');
+            }
+
+            if ($boyong->cut_off_status === 'sudah') {
+                $this->pembayaranService->batalkanCutOff($boyong->cut_off_rows ?? []);
+            }
+
+            $kelayakan = $this->cekKelayakanBoyong($boyong->idperson, $data['tanggal_boyong'], $data['boyong_scope'] ?? []);
+
+            $boyong->update([
+                ...$this->dataPengajuan($boyong->idperson, $data, $kelayakan),
+                'cut_off_status' => 'belum',
+                'cut_off_at' => null,
+                'cut_off_by' => null,
+                'cut_off_rows' => null,
+            ]);
+
+            $this->cutOff($boyong);
+
+            return $boyong;
+        });
+    }
+
+    /**
+     * Kolom pengajuan yang berasal dari isian form beserta hitungan tagihannya.
+     */
+    protected function dataPengajuan(string $idperson, array $data, array $kelayakan): array
+    {
+        $tanggalBoyong = Carbon::parse($data['tanggal_boyong']);
+        $sisaTagihan = (int) $kelayakan['sisa_tagihan'];
+        $batasTanggal = AppSetting::cutOffTanggalMax();
+        $kosMakan = (int) ($data['kos_makan_bulan_berjalan'] ?? 0);
+        $alasanKategori = $data['alasan_kategori'] === 'Lainnya'
+            ? trim($data['alasan_lainnya'] ?? 'Lainnya')
+            : $data['alasan_kategori'];
+        $alasanDetail = trim($data['alasan_detail']);
+
+        return [
+            'tanggal_boyong' => $tanggalBoyong,
+            'alasan' => $alasanKategori.' - '.$alasanDetail,
+            'alasan_kategori' => $alasanKategori,
+            'alasan_detail' => $alasanDetail,
+            'pembayaran_belum_lunas' => $sisaTagihan > 0,
+            'total_tagihan_saat_pengajuan' => $sisaTagihan,
+            'kos_makan_bulan_berjalan' => $kosMakan,
+            'spp_bulan_berjalan_full' => $tanggalBoyong->day > $batasTanggal,
+            'status_cut_pembayaran' => $sisaTagihan > 0 ? 'menunggu_cut' : 'tidak_perlu',
+            'snapshot_tagihan' => $this->buatSnapshotTagihan($idperson, $kelayakan, $tanggalBoyong, $kosMakan, $batasTanggal),
+            'boyong_scope' => $this->normalisasiScope($data['boyong_scope'] ?? []),
+        ];
     }
 
     public function setujui(Boyong $boyong, ?string $catatan = null): Boyong

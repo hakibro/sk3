@@ -119,18 +119,7 @@ class BoyongController extends Controller
             abort(403, 'Hanya pengurus asrama atau pengurus pusat yang dapat membuat SK3.');
         }
 
-        $request->validate([
-            'idperson' => 'required',
-            'tanggal_boyong' => 'required|date',
-            'alasan_kategori' => 'required|string|max:255',
-            'alasan_lainnya' => 'required_if:alasan_kategori,Lainnya|nullable|string|max:255',
-            'alasan_detail' => 'required|string|min:5',
-            'kos_makan_bulan_berjalan' => 'nullable|integer|min:0',
-            'boyong_scope' => 'nullable|array',
-            'boyong_scope.asrama' => 'sometimes|boolean',
-            'boyong_scope.madin' => 'sometimes|boolean',
-            'boyong_scope.formal' => 'sometimes|boolean',
-        ]);
+        $request->validate(['idperson' => 'required'] + $this->aturanPengajuan());
 
         try {
             $boyong = $this->boyongService->ajukanBoyong($request->idperson, $request->all());
@@ -139,6 +128,48 @@ class BoyongController extends Controller
                 : 'Pengajuan boyong berhasil dikirim ke pengurus pusat.';
 
             return redirect()->route('boyong.index')->with('success', $message);
+        } catch (\Exception $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+    }
+
+    /**
+     * Form ubah pengajuan yang masih pending.
+     */
+    public function edit(Request $request, $id)
+    {
+        $boyong = Boyong::findOrFail($id);
+        abort_unless($boyong->bisaDiubahOleh(Auth::user()), 403, 'Pengajuan ini tidak dapat diubah.');
+
+        $request->validate(['tanggal_boyong' => 'nullable|date', 'boyong_scope' => 'nullable|array']);
+        $tanggalBoyong = $request->query('tanggal_boyong')
+            ?: old('tanggal_boyong', $boyong->tanggal_boyong?->toDateString() ?? now()->toDateString());
+
+        // Setelah validasi gagal, checkbox yang tidak dicentang tidak boleh kembali ke nilai tersimpan.
+        $scope = (array) ($request->query('boyong_scope')
+            ?: ($request->session()->hasOldInput() ? old('boyong_scope', []) : $boyong->boyong_scope));
+
+        // Baris yang di-cut pengajuan ini ikut dihitung, karena akan dipulihkan saat disimpan.
+        $kelayakan = $this->boyongService->cekKelayakanBoyong($boyong->idperson, $tanggalBoyong, $scope, $boyong->cut_off_rows ?? []);
+        $kelayakan['pengajuan_aktif'] = null;
+
+        $siswa = $kelayakan['siswa'];
+        $alasans = AlasanBoyong::orderBy('nama_alasan')->get();
+
+        return view('boyong.create', compact('boyong', 'siswa', 'kelayakan', 'alasans', 'tanggalBoyong', 'scope'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $boyong = Boyong::findOrFail($id);
+        abort_unless($boyong->bisaDiubahOleh(Auth::user()), 403, 'Pengajuan ini tidak dapat diubah.');
+
+        $request->validate($this->aturanPengajuan());
+
+        try {
+            $this->boyongService->ubahPengajuan($boyong, $request->all());
+
+            return redirect()->route('boyong.index')->with('success', 'Pengajuan boyong berhasil diperbarui.');
         } catch (\Exception $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
@@ -256,5 +287,23 @@ class BoyongController extends Controller
             'success' => true,
             'data' => $this->boyongService->buatPayloadTagihanTerakhir($boyong),
         ]);
+    }
+
+    /**
+     * Aturan validasi isian pengajuan, dipakai saat membuat dan mengubah.
+     */
+    protected function aturanPengajuan(): array
+    {
+        return [
+            'tanggal_boyong' => 'required|date',
+            'alasan_kategori' => 'required|string|max:255',
+            'alasan_lainnya' => 'required_if:alasan_kategori,Lainnya|nullable|string|max:255',
+            'alasan_detail' => 'required|string|min:5',
+            'kos_makan_bulan_berjalan' => 'nullable|integer|min:0',
+            'boyong_scope' => 'nullable|array',
+            'boyong_scope.asrama' => 'sometimes|boolean',
+            'boyong_scope.madin' => 'sometimes|boolean',
+            'boyong_scope.formal' => 'sometimes|boolean',
+        ];
     }
 }

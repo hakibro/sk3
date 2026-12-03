@@ -1,7 +1,15 @@
 <x-app-layout>
+    {{-- Dipakai untuk pengajuan baru maupun ubah pengajuan ($boyong terisi). --}}
+    @php
+        $boyong ??= null;
+        $kategoriAwal = $boyong?->alasan_kategori;
+        $kategoriLainnya = $kategoriAwal && ! $alasans->contains('nama_alasan', $kategoriAwal);
+        $kategori = old('alasan_kategori', $kategoriLainnya ? 'Lainnya' : $kategoriAwal);
+    @endphp
+
     <div class="mb-6">
         <h2 class="text-2xl font-bold text-gray-800">
-            <x-heroicon-o-document-plus class="h-6 w-6 inline-block text-indigo-600 mr-2 -mt-1" />Pengajuan SK3
+            <x-heroicon-o-document-plus class="h-6 w-6 inline-block text-indigo-600 mr-2 -mt-1" />{{ $boyong ? 'Ubah Pengajuan SK3' : 'Pengajuan SK3' }}
         </h2>
         <p class="text-sm text-gray-500">Pengajuan bisa dibuat meski ada tagihan, dengan catatan cut pembayaran untuk sistem pembayaran.</p>
     </div>
@@ -110,9 +118,13 @@
                     <strong>{{ strtoupper($kelayakan['pengajuan_aktif']->status) }}</strong>.
                 </div>
             @else
-                <form action="{{ route('boyong.store') }}" method="POST" class="space-y-4">
+                <form action="{{ $boyong ? route('boyong.update', $boyong->id) : route('boyong.store') }}" method="POST" class="space-y-4">
                     @csrf
-                    <input type="hidden" name="idperson" value="{{ $siswa->idperson }}">
+                    @if ($boyong)
+                        @method('PUT')
+                    @else
+                        <input type="hidden" name="idperson" value="{{ $siswa->idperson }}">
+                    @endif
 
                     <div>
                         <x-input-label for="tanggal_boyong" value="Tanggal Boyong" />
@@ -127,7 +139,7 @@
                     <div>
                         <x-input-label for="kos_makan_bulan_berjalan" value="Nominal Kos Makan Bulan Berjalan" />
                         <input id="kos_makan_bulan_berjalan" name="kos_makan_bulan_berjalan" type="number" min="0" step="1"
-                            value="{{ old('kos_makan_bulan_berjalan', 0) }}"
+                            value="{{ old('kos_makan_bulan_berjalan', $boyong?->kos_makan_bulan_berjalan ?? 0) }}"
                             class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                             placeholder="0">
                         <x-input-error :messages="$errors->get('kos_makan_bulan_berjalan')" class="mt-2" />
@@ -161,23 +173,23 @@
                         <x-input-error :messages="$errors->get('boyong_scope')" class="mt-2" />
                     </div>
 
-                    <div x-data="{ kategori: @js(old('alasan_kategori', '')) }">
+                    <div x-data="{ kategori: @js($kategori ?? '') }">
                         <x-input-label for="alasan_kategori" value="Klasifikasi Alasan" />
                         <select id="alasan_kategori" name="alasan_kategori" x-model="kategori" required
                             class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                         >
                             <option value="">Pilih alasan</option>
                             @foreach ($alasans as $alasan)
-                                <option value="{{ $alasan->nama_alasan }}" @selected(old('alasan_kategori') === $alasan->nama_alasan)>{{ $alasan->nama_alasan }}</option>
+                                <option value="{{ $alasan->nama_alasan }}" @selected($kategori === $alasan->nama_alasan)>{{ $alasan->nama_alasan }}</option>
                             @endforeach
-                            <option value="Lainnya" @selected(old('alasan_kategori') === 'Lainnya')>Lainnya</option>
+                            <option value="Lainnya" @selected($kategori === 'Lainnya')>Lainnya</option>
                         </select>
                         <x-input-error :messages="$errors->get('alasan_kategori')" class="mt-2" />
 
                         <div x-show="kategori === 'Lainnya'" x-cloak class="mt-3">
                             <x-input-label for="alasan_lainnya" value="Alasan Lainnya" />
                             <input id="alasan_lainnya" name="alasan_lainnya" type="text"
-                                value="{{ old('alasan_lainnya') }}"
+                                value="{{ old('alasan_lainnya', $kategoriLainnya ? $kategoriAwal : '') }}"
                                 class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                                 placeholder="Tulis klasifikasi alasan">
                             <x-input-error :messages="$errors->get('alasan_lainnya')" class="mt-2" />
@@ -188,17 +200,24 @@
                         <x-input-label for="alasan_detail" value="Detail Alasan Pengurus" />
                         <textarea id="alasan_detail" name="alasan_detail" rows="5" required
                             class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                            placeholder="Contoh: Dijemput wali santri setelah menyelesaikan proses administrasi pondok.">{{ old('alasan_detail') }}</textarea>
+                            placeholder="Contoh: Dijemput wali santri setelah menyelesaikan proses administrasi pondok.">{{ old('alasan_detail', $boyong?->alasan_detail) }}</textarea>
                         <x-input-error :messages="$errors->get('alasan_detail')" class="mt-2" />
                     </div>
 
                     <div class="flex flex-col gap-3 border-t pt-4">
                         <p class="text-sm text-gray-500">
-                            {{ Auth::user()->isPusat() ? 'Pengurus pusat akan langsung membuat surat approved.' : 'Pengajuan akan masuk ke antrean validasi pengurus pusat.' }}
+                            @if ($boyong)
+                                Tagihan dan cut-off pembayaran dihitung ulang saat perubahan disimpan.
+                            @else
+                                {{ Auth::user()->isPusat() ? 'Pengurus pusat akan langsung membuat surat approved.' : 'Pengajuan akan masuk ke antrean validasi pengurus pusat.' }}
+                            @endif
                         </p>
                         <x-primary-button class="justify-center">
-                            <x-heroicon-o-paper-airplane class="h-4 w-4 mr-2" /> Proses SK3
+                            <x-heroicon-o-paper-airplane class="h-4 w-4 mr-2" /> {{ $boyong ? 'Simpan Perubahan' : 'Proses SK3' }}
                         </x-primary-button>
+                        @if ($boyong)
+                            <a href="{{ route('boyong.index') }}" class="text-center text-sm font-semibold text-gray-500 hover:text-gray-700">Batal</a>
+                        @endif
                     </div>
                 </form>
             @endif

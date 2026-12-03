@@ -127,6 +127,24 @@ class PembayaranService
         ];
     }
 
+    /**
+     * Kondisi SQL baris tagihan aktif, ditambah baris ter-cut tertentu bila diminta.
+     *
+     * @return array{0: string, 1: array<int, mixed>} [filter status, bindings]
+     */
+    protected function filterStatus(array $ipssiswaTerCut): array
+    {
+        $ids = array_values(array_filter($ipssiswaTerCut));
+
+        if (! $ids) {
+            return ["iis.status = '1'", []];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+
+        return ["(iis.status = '1' OR iis.ipssiswa IN ({$placeholders}))", $ids];
+    }
+
     public function refreshStatusLunasSiswa(string $idperson): void
     {
         $periodes = $this->periodesAktif();
@@ -240,12 +258,16 @@ class PembayaranService
 
     /**
      * Hanya item yang masih punya sisa tagihan.
+     *
+     * @param  array  $ipssiswaTerCut  baris ter-cut yang tetap dihitung (pratinjau edit pengajuan)
      */
-    public function getDetailBelumLunas(string $idperson, ?array $periodes = null, ?array $batas = null): array
+    public function getDetailBelumLunas(string $idperson, ?array $periodes = null, ?array $batas = null, array $ipssiswaTerCut = []): array
     {
         $periodes = $periodes ?? $this->periodesAktif();
         $placeholders = implode(',', array_fill(0, count($periodes), '?'));
         [$unit, $jatuhTempo, $filter] = $this->filterTagihan($batas);
+
+        [$status, $terCut] = $this->filterStatus($ipssiswaTerCut);
 
         return DB::select("
             SELECT
@@ -265,12 +287,12 @@ class PembayaranService
             JOIN daruttaqwa_referensi.tbl_departemen td ON td.idunit = iis.idunit
             WHERE iis.idperson = ?
               AND iis.idperiode IN ({$placeholders})
-              AND iis.status = '1'
+              AND {$status}
               AND {$unit}
               AND {$jatuhTempo}
               AND (iis.jml_kredit - iis.jml_debet) > 0
             ORDER BY lunas DESC, idperiode DESC, tgl_jurnal, judul ASC
-        ", array_merge([$idperson], $periodes, $filter));
+        ", array_merge([$idperson], $periodes, $terCut, $filter));
     }
 
     /**
@@ -314,11 +336,13 @@ class PembayaranService
     /**
      * Total rupiah kurang bayar siswa saat ini.
      */
-    public function getTotalBelumLunas(string $idperson, ?array $periodes = null, ?array $batas = null): int
+    public function getTotalBelumLunas(string $idperson, ?array $periodes = null, ?array $batas = null, array $ipssiswaTerCut = []): int
     {
         $periodes = $periodes ?? $this->periodesAktif();
         $placeholders = implode(',', array_fill(0, count($periodes), '?'));
         [$unit, $jatuhTempo, $filter] = $this->filterTagihan($batas);
+
+        [$status, $terCut] = $this->filterStatus($ipssiswaTerCut);
 
         $summary = DB::selectOne("
             SELECT
@@ -332,10 +356,10 @@ class PembayaranService
             FROM daruttaqwa_trans.ips_siswa iis
             WHERE iis.idperson = ?
               AND iis.idperiode IN ({$placeholders})
-              AND iis.status = '1'
+              AND {$status}
               AND {$unit}
               AND {$jatuhTempo}
-        ", array_merge([$idperson], $periodes, $filter));
+        ", array_merge([$idperson], $periodes, $terCut, $filter));
 
         return (int) ($summary->total_tunggakan ?? 0);
     }

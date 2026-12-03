@@ -70,6 +70,18 @@ class Boyong extends Model
     }
 
     /**
+     * Hanya pengajuan pending yang boleh diubah: oleh pusat, atau asrama asalnya.
+     */
+    public function bisaDiubahOleh(User $user): bool
+    {
+        if ($this->status !== 'pending') {
+            return false;
+        }
+
+        return $user->isPusat() || ($user->isAsrama() && $this->asrama_asal === $user->lembaga);
+    }
+
+    /**
      * Scope untuk mempermudah filter status
      */
     public function scopePending($query)
