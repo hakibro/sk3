@@ -2,10 +2,14 @@
 
 use App\Models\Boyong;
 use App\Models\User;
+use App\Services\MutasiSantriService;
 use App\Services\PembayaranService;
 
 // PembayaranService di-mock agar tes tidak menyentuh data pembayaran eksternal.
 beforeEach(function () {
+    // Mutasi SIS diuji terpisah di MutasiSantriTest.
+    $this->mock(MutasiSantriService::class)->shouldReceive('keluarkan')->andReturn([]);
+
     $this->pembayaran = $this->mock(PembayaranService::class);
     $this->pembayaran->shouldReceive('batasTagihanBoyong')->andReturn([]);
     $this->pembayaran->shouldReceive('getDetailBelumLunas')->andReturn([]);

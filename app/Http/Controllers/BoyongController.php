@@ -7,8 +7,10 @@ use App\Models\AppSetting;
 use App\Models\Boyong;
 use App\Models\Siswa;
 use App\Services\BoyongService;
+use App\Services\MutasiSantriService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class BoyongController extends Controller
 {
@@ -133,7 +135,9 @@ class BoyongController extends Controller
         $kelayakan = $this->boyongService->cekKelayakanBoyong($idperson, $tanggalBoyong, $scope);
         $alasans = AlasanBoyong::orderBy('nama_alasan')->get();
 
-        return view('boyong.create', compact('siswa', 'kelayakan', 'alasans', 'tanggalBoyong', 'scope'));
+        $jenisMutasi = $this->pilihanJenisMutasi();
+
+        return view('boyong.create', compact('siswa', 'kelayakan', 'alasans', 'tanggalBoyong', 'scope', 'jenisMutasi'));
     }
 
     /**
@@ -182,7 +186,9 @@ class BoyongController extends Controller
         $siswa = $kelayakan['siswa'];
         $alasans = AlasanBoyong::orderBy('nama_alasan')->get();
 
-        return view('boyong.create', compact('boyong', 'siswa', 'kelayakan', 'alasans', 'tanggalBoyong', 'scope'));
+        $jenisMutasi = $this->pilihanJenisMutasi();
+
+        return view('boyong.create', compact('boyong', 'siswa', 'kelayakan', 'alasans', 'tanggalBoyong', 'scope', 'jenisMutasi'));
     }
 
     public function update(Request $request, $id)
@@ -255,7 +261,11 @@ class BoyongController extends Controller
             return back()->with('error', 'SK3 belum bisa dicetak karena pembayaran kos makan belum dikonfirmasi pengurus asrama.');
         }
 
-        $boyong = $this->boyongService->terbitkan($boyong);
+        try {
+            $boyong = $this->boyongService->terbitkan($boyong);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         $kopSurat = AppSetting::kopSurat();
 
@@ -320,6 +330,16 @@ class BoyongController extends Controller
     }
 
     /**
+     * Pilihan jenis mutasi per lembaga untuk form pengajuan.
+     */
+    protected function pilihanJenisMutasi(): array
+    {
+        return collect(['asrama', 'madin', 'formal'])
+            ->mapWithKeys(fn (string $lembaga) => [$lembaga => MutasiSantriService::pilihanJenis($lembaga)])
+            ->all();
+    }
+
+    /**
      * Aturan validasi isian pengajuan, dipakai saat membuat dan mengubah.
      */
     protected function aturanPengajuan(): array
@@ -334,6 +354,10 @@ class BoyongController extends Controller
             'boyong_scope.asrama' => 'sometimes|boolean',
             'boyong_scope.madin' => 'sometimes|boolean',
             'boyong_scope.formal' => 'sometimes|boolean',
+            'jenis_mutasi' => 'nullable|array',
+            'jenis_mutasi.asrama' => ['required', Rule::in(array_keys(MutasiSantriService::pilihanJenis('asrama')))],
+            'jenis_mutasi.madin' => ['required_if_accepted:boyong_scope.madin', 'nullable', Rule::in(array_keys(MutasiSantriService::pilihanJenis('madin')))],
+            'jenis_mutasi.formal' => ['required_if_accepted:boyong_scope.formal', 'nullable', Rule::in(array_keys(MutasiSantriService::pilihanJenis('formal')))],
         ];
     }
 }

@@ -102,7 +102,7 @@
                                 <div class="text-xs text-gray-400">Boyong: {{ optional($boyong->tanggal_boyong)->format('d/m/Y') ?? '-' }}</div>
                             </td>
                             <td class="px-4 py-4">
-                                <div class="font-bold text-gray-800">{{ $boyong->siswa->nama ?? 'Data santri tidak ditemukan' }}</div>
+                                <div class="font-bold text-gray-800">{{ $boyong->santri->nama ?? 'Data santri tidak ditemukan' }}</div>
                                 <div class="text-xs text-gray-400">ID {{ $boyong->idperson }}</div>
                                 <a href="{{ route('boyong.show', $boyong->id) }}" class="mt-1 inline-flex items-center text-xs font-bold text-indigo-700 hover:underline">
                                     <x-heroicon-o-eye class="h-4 w-4 mr-1" /> Lihat

@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SK3 {{ $boyong->siswa->nama ?? $boyong->idperson }}</title>
+    <title>SK3 {{ $boyong->santri->nama ?? $boyong->idperson }}</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -162,7 +162,7 @@
         <table class="meta">
             <tr>
                 <td>Nama</td>
-                <td>: {{ $boyong->siswa->nama ?? '-' }}</td>
+                <td>: {{ $boyong->santri->nama ?? '-' }}</td>
             </tr>
             <tr>
                 <td>ID Person</td>
@@ -178,7 +178,7 @@
             </tr>
             <tr>
                 <td>Kamar</td>
-                <td>: {{ $boyong->siswa->kamar ?? '-' }}</td>
+                <td>: {{ $boyong->santri->kamar ?? '-' }}</td>
             </tr>
             <tr>
                 <td>Alasan</td>

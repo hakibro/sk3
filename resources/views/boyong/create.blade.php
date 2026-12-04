@@ -150,25 +150,43 @@
                         <p class="mt-1 text-xs text-gray-500">Tandai lembaga yang menjadi alasan santri tidak lagi beraktivitas. Cut-off pembayaran diterapkan sesuai centang di bawah ini.</p>
                         <div class="mt-3 grid grid-cols-1 gap-3">
                             {{-- Asrama selalu masuk cakupan (dipaksa di BoyongService), jadi bukan input yang bisa diubah. --}}
-                            <div class="flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2.5">
+                            <div class="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2.5">
+                                <div class="flex items-center gap-2">
                                 <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-indigo-600 text-white" aria-hidden="true">
                                     <x-heroicon-s-check class="h-3 w-3" />
                                 </span>
                                 <span class="text-sm font-semibold text-gray-700">Asrama</span>
                                 <span class="ml-auto text-xs font-medium text-indigo-700">Selalu aktif</span>
+                                </div>
+                                <select name="jenis_mutasi[asrama]" aria-label="Jenis mutasi Asrama" required
+                                    class="mt-2 w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                    @foreach ($jenisMutasi['asrama'] as $kode => $nama)
+                                        <option value="{{ $kode }}" @selected(old('jenis_mutasi.asrama', $boyong?->jenis_mutasi['asrama'] ?? \App\Services\MutasiSantriService::JENIS_BOYONG) === $kode)>{{ $nama }}</option>
+                                    @endforeach
+                                </select>
+                                <x-input-error :messages="$errors->get('jenis_mutasi.asrama')" class="mt-2" />
                             </div>
-                            <label class="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2.5">
-                                <input type="checkbox" name="boyong_scope[madin]" value="1"
-                                    @checked($scope['madin'] ?? false) x-data @change="muatTagihan()"
-                                    class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
-                                <span class="text-sm font-semibold text-gray-700">Madin</span>
-                            </label>
-                            <label class="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2.5">
-                                <input type="checkbox" name="boyong_scope[formal]" value="1"
-                                    @checked($scope['formal'] ?? false) x-data @change="muatTagihan()"
-                                    class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
-                                <span class="text-sm font-semibold text-gray-700">Formal</span>
-                            </label>
+                            @foreach (['madin' => 'Madin', 'formal' => 'Formal'] as $lembaga => $label)
+                                <div x-data="{ aktif: @js((bool) ($scope[$lembaga] ?? false)) }" class="rounded-lg border border-gray-200 bg-white px-3 py-2.5">
+                                    <label class="flex items-center gap-2">
+                                        <input type="checkbox" name="boyong_scope[{{ $lembaga }}]" value="1"
+                                            @checked($scope[$lembaga] ?? false) x-model="aktif" @change="muatTagihan()"
+                                            class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                        <span class="text-sm font-semibold text-gray-700">{{ $label }}</span>
+                                    </label>
+                                    <div x-show="aktif" x-cloak class="mt-2">
+                                        <select name="jenis_mutasi[{{ $lembaga }}]" aria-label="Jenis mutasi {{ $label }}"
+                                            :required="aktif" :disabled="! aktif"
+                                            class="w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                            <option value="">Pilih jenis keluar</option>
+                                            @foreach ($jenisMutasi[$lembaga] as $kode => $nama)
+                                                <option value="{{ $kode }}" @selected(old("jenis_mutasi.$lembaga", $boyong?->jenis_mutasi[$lembaga] ?? null) === $kode)>{{ $nama }}</option>
+                                            @endforeach
+                                        </select>
+                                        <x-input-error :messages="$errors->get('jenis_mutasi.'.$lembaga)" class="mt-2" />
+                                    </div>
+                                </div>
+                            @endforeach
                         </div>
                         <x-input-error :messages="$errors->get('boyong_scope')" class="mt-2" />
                     </div>

@@ -41,7 +41,7 @@
             <div class="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
-                        <h3 class="truncate font-bold text-gray-800">{{ $boyong->siswa->nama ?? 'Data santri tidak ditemukan' }}</h3>
+                        <h3 class="truncate font-bold text-gray-800">{{ $boyong->santri->nama ?? 'Data santri tidak ditemukan' }}</h3>
                         <p class="mt-1 text-xs text-gray-500">ID {{ $boyong->idperson }} | {{ $boyong->asrama_asal ?? '-' }}</p>
                     </div>
                     <span class="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold {{ $statusClass }}">
@@ -166,7 +166,7 @@
                     @forelse ($daftarBoyong as $boyong)
                         <tr class="align-top hover:bg-gray-50/60">
                             <td class="px-4 py-4">
-                                <div class="font-bold text-gray-800">{{ $boyong->siswa->nama ?? 'Data santri tidak ditemukan' }}</div>
+                                <div class="font-bold text-gray-800">{{ $boyong->santri->nama ?? 'Data santri tidak ditemukan' }}</div>
                                 <div class="text-xs text-gray-400">ID {{ $boyong->idperson }}</div>
                                 @if ($boyong->nomor_surat)
                                     <div class="mt-1 text-xs font-medium text-indigo-700">{{ $boyong->nomor_surat }}</div>

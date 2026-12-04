@@ -6,7 +6,7 @@
             default => ['bg-amber-100 text-amber-700', 'Belum Terbit'],
         };
         $rupiah = fn ($nilai) => 'Rp '.number_format((float) $nilai, 0, ',', '.');
-        $nama = $boyong->siswa->nama ?? 'Data santri tidak ditemukan';
+        $nama = $boyong->santri->nama ?? 'Data santri tidak ditemukan';
         $totalWajib = (int) ($tagihanWajib?->sum('selisih') ?? 0);
         $kosMakanBelumDibayar = $boyong->kosMakanBelumDibayar();
         $bisaCetak = $tagihanWajib !== null && $totalWajib <= 0 && ! $kosMakanBelumDibayar;
@@ -44,7 +44,7 @@
                 <div class="min-w-0">
                     <h2 class="truncate text-xl font-bold md:text-2xl">{{ $nama }}</h2>
                     <p class="text-sm text-emerald-100">
-                        ID {{ $boyong->idperson }} &middot; {{ $boyong->asrama_asal ?? '-' }} &middot; Kamar {{ $boyong->siswa->kamar ?? '-' }}
+                        ID {{ $boyong->idperson }} &middot; {{ $boyong->asrama_asal ?? '-' }} &middot; Kamar {{ $boyong->santri->kamar ?? '-' }}
                     </p>
                     @if ($boyong->nomor_surat)
                         <p class="mt-1 text-sm font-semibold">{{ $boyong->nomor_surat }}</p>

@@ -19,6 +19,9 @@ return [
 
     'default' => env('DB_CONNECTION', 'sqlite'),
 
+    // Skema SIS tempat mutasi santri ditulis.
+    'sis_schema' => env('DB_SIS_SCHEMA', 'daruttaqwa_sisda'),
+
     /*
     |--------------------------------------------------------------------------
     | Database Connections

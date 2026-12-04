@@ -14,7 +14,8 @@ use RuntimeException;
 class BoyongService
 {
     public function __construct(
-        protected PembayaranService $pembayaranService
+        protected PembayaranService $pembayaranService,
+        protected MutasiSantriService $mutasiSantriService
     ) {}
 
     /**
@@ -138,12 +139,19 @@ class BoyongService
             'status_cut_pembayaran' => $sisaTagihan > 0 ? 'menunggu_cut' : 'tidak_perlu',
             'snapshot_tagihan' => $this->buatSnapshotTagihan($idperson, $kelayakan, $tanggalBoyong, $kosMakan, $batasTanggal),
             'boyong_scope' => $this->normalisasiScope($data['boyong_scope'] ?? []),
+            'jenis_mutasi' => array_filter(
+                $data['jenis_mutasi'] ?? [],
+                fn (string $lembaga) => $this->normalisasiScope($data['boyong_scope'] ?? [])[$lembaga] ?? false,
+                ARRAY_FILTER_USE_KEY
+            ),
+            'data_santri' => $kelayakan['siswa']->attributesToArray(),
         ];
     }
 
     /**
      * Terbitkan SK3 untuk pengajuan yang tagihan sistemnya sudah lunas (pemanggil wajib memeriksa).
      * Status 'approved' berarti SK3 sudah terbit; idempoten untuk cetak ulang.
+     * Terbit pertama sekaligus mengeluarkan santri di SIS (tidak bisa dibatalkan dari aplikasi ini).
      */
     public function terbitkan(Boyong $boyong): Boyong
     {
@@ -158,7 +166,13 @@ class BoyongService
                 throw new RuntimeException('Pembayaran kos makan belum dikonfirmasi.');
             }
 
+            // Cetak ulang tidak memutasi lagi.
+            $terbitPertama = $boyong->status === 'pending';
+            $santri = $terbitPertama ? Siswa::find($boyong->idperson) : null;
+
             $boyong->update([
+                ...($santri ? ['data_santri' => $santri->attributesToArray()] : []),
+                ...($terbitPertama ? ['mutasi_rows' => $this->mutasiSantriService->keluarkan($boyong)] : []),
                 'status' => 'approved',
                 'tgl_disetujui' => $boyong->tgl_disetujui ?? now(),
                 'nomor_surat' => $boyong->nomor_surat ?: $this->generateNomorSurat($boyong),
@@ -261,7 +275,7 @@ class BoyongService
         return [
             'boyong_id' => $boyong->id,
             'idperson' => $boyong->idperson,
-            'nama' => $boyong->siswa->nama ?? null,
+            'nama' => $boyong->santri->nama ?? null,
             'asrama_asal' => $boyong->asrama_asal,
             'tanggal_boyong' => optional($boyong->tanggal_boyong)->toDateString(),
             'status_boyong' => $boyong->status,

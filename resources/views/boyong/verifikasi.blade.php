@@ -27,7 +27,7 @@
                     <dl class="space-y-3 text-sm">
                         <div>
                             <dt class="text-gray-500">Nama</dt>
-                            <dd class="font-semibold text-gray-800">{{ $boyong->siswa->nama ?? '-' }}</dd>
+                            <dd class="font-semibold text-gray-800">{{ $boyong->santri->nama ?? '-' }}</dd>
                         </div>
                         <div>
                             <dt class="text-gray-500">ID Person</dt>
@@ -39,7 +39,7 @@
                         </div>
                         <div>
                             <dt class="text-gray-500">Kamar</dt>
-                            <dd class="font-semibold text-gray-800">{{ $boyong->siswa->kamar ?? '-' }}</dd>
+                            <dd class="font-semibold text-gray-800">{{ $boyong->santri->kamar ?? '-' }}</dd>
                         </div>
                     </dl>
                 </div>

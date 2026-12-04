@@ -39,6 +39,7 @@ beforeEach(function () {
         'alasan_detail' => 'Ikut orang tua pindah kota',
         'kos_makan_bulan_berjalan' => 50000,
         'boyong_scope' => ['madin' => '1'],
+        'jenis_mutasi' => ['asrama' => 'JM0013', 'madin' => 'JM0003', 'formal' => 'JM0001'],
     ];
 });
 
@@ -74,6 +75,8 @@ test('menyimpan perubahan memulihkan cut-off lama lalu menjalankan yang baru', f
         ->alasan_kategori->toBe('Pindah sekolah')
         ->total_tagihan_saat_pengajuan->toEqual(75000)
         ->boyong_scope->toMatchArray(['asrama' => true, 'madin' => true, 'formal' => false])
+        ->jenis_mutasi->toEqual(['asrama' => 'JM0013', 'madin' => 'JM0003'])
+        ->data_santri->toHaveKey('nama', $this->siswa->nama)
         ->cut_off_rows->toBe(['baru-1']);
 });
 

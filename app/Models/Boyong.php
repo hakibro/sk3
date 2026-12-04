@@ -14,6 +14,7 @@ class Boyong extends Model
         'idperson',
         'user_id',
         'asrama_asal',
+        'data_santri',
         'tanggal_boyong',
         'alasan',
         'alasan_kategori',
@@ -29,6 +30,8 @@ class Boyong extends Model
         'status_cut_pembayaran',
         'snapshot_tagihan',
         'boyong_scope',
+        'jenis_mutasi',
+        'mutasi_rows',
         'cut_off_status',
         'cut_off_at',
         'cut_off_by',
@@ -46,6 +49,9 @@ class Boyong extends Model
         'kos_makan_dibayar_at' => 'datetime',
         'snapshot_tagihan' => 'array',
         'boyong_scope' => 'array',
+        'data_santri' => 'array',
+        'jenis_mutasi' => 'array',
+        'mutasi_rows' => 'array',
         'cut_off_rows' => 'array',
         'tgl_disetujui' => 'datetime',
         'cut_off_at' => 'datetime',
@@ -57,6 +63,19 @@ class Boyong extends Model
     public function siswa(): BelongsTo
     {
         return $this->belongsTo(Siswa::class, 'idperson', 'idperson');
+    }
+
+    /**
+     * Data santri untuk tampilan. SK3 terbit memakai salinan saat terbit, karena santri
+     * yang sudah dimutasi tidak ada lagi di v_siswa.
+     */
+    public function getSantriAttribute(): ?object
+    {
+        $salinan = $this->data_santri ? (object) $this->data_santri : null;
+
+        return $this->status === 'approved'
+            ? $salinan ?? $this->siswa
+            : $this->siswa ?? $salinan;
     }
 
     /**
