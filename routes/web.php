@@ -34,6 +34,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/boyong', [BoyongController::class, 'index'])->name('boyong.index');
     Route::get('/boyong/laporan', [BoyongController::class, 'laporan'])->name('boyong.laporan');
 
+    Route::get('/boyong/{id}', [BoyongController::class, 'show'])->whereNumber('id')->name('boyong.show');
+
     // Form Pengajuan
     Route::get('/boyong/ajukan/{idperson}', [BoyongController::class, 'create'])->name('boyong.create');
     Route::post('/boyong/store', [BoyongController::class, 'store'])->name('boyong.store');

@@ -47,7 +47,7 @@
                     </x-sidebar-link>
                 @endif
 
-                <x-sidebar-link :href="route('boyong.index')" :active="request()->routeIs('boyong.index', 'boyong.create', 'boyong.cetak')">
+                <x-sidebar-link :href="route('boyong.index')" :active="request()->routeIs('boyong.index', 'boyong.show', 'boyong.create', 'boyong.cetak')">
                     <x-heroicon-o-arrow-right-on-rectangle class="h-5 w-5 mr-2 shrink-0" /> Data Boyong
                 </x-sidebar-link>
 

@@ -203,6 +203,19 @@ class BoyongService
         );
     }
 
+    /**
+     * Rincian tagihan wajib lunas boyong yang belum dibayar saat ini.
+     */
+    public function getDetailBelumLunasSaatIni(Boyong $boyong): array
+    {
+        $tanggalBoyong = optional($boyong->tanggal_boyong)->toDateString() ?? now()->toDateString();
+
+        return $this->pembayaranService->getDetailBelumLunas(
+            $boyong->idperson,
+            batas: $this->batasTagihan($tanggalBoyong, $boyong->boyong_scope ?: [])
+        );
+    }
+
     protected function batasTagihan(string $tanggalBoyong, array $scope): array
     {
         return $this->pembayaranService->batasTagihanBoyong(

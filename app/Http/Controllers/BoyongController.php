@@ -84,6 +84,25 @@ class BoyongController extends Controller
     }
 
     /**
+     * Lihat data satu pengajuan boyong (hanya baca).
+     */
+    public function show($id)
+    {
+        $boyong = Boyong::with(['siswa', 'pengurus', 'validator'])->findOrFail($id);
+
+        if (Auth::user()->isAsrama() && $boyong->asrama_asal !== Auth::user()->lembaga) {
+            abort(403, 'Anda tidak memiliki akses ke data ini.');
+        }
+
+        // Pengajuan yang ditolak tidak lagi punya kewajiban pelunasan.
+        $tagihanWajib = $boyong->status === 'rejected'
+            ? null
+            : collect($this->boyongService->getDetailBelumLunasSaatIni($boyong))->map(fn ($item) => (array) $item);
+
+        return view('boyong.show', compact('boyong', 'tagihanWajib'));
+    }
+
+    /**
      * Form pengajuan boyong (Halaman detail siswa)
      */
     public function create(Request $request, $idperson)

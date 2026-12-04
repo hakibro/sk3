@@ -111,6 +111,11 @@
                         </form>
                     @endif
 
+                    <a href="{{ route('boyong.show', $boyong->id) }}"
+                        class="inline-flex items-center justify-center rounded-lg border border-gray-200 px-3 py-2 text-xs font-bold text-gray-700">
+                        <x-heroicon-o-eye class="h-4 w-4 mr-2" /> Lihat Data
+                    </a>
+
                     @if ($boyong->bisaDiubahOleh(Auth::user()))
                         <a href="{{ route('boyong.edit', $boyong->id) }}"
                             class="inline-flex items-center justify-center rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700">
@@ -231,6 +236,11 @@
                                             </div>
                                         </form>
                                     @endif
+
+                                    <a href="{{ route('boyong.show', $boyong->id) }}"
+                                        class="inline-flex items-center rounded-lg border border-gray-200 px-3 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">
+                                        <x-heroicon-o-eye class="h-4 w-4 mr-2" /> Lihat
+                                    </a>
 
                                     @if ($boyong->bisaDiubahOleh(Auth::user()))
                                         <a href="{{ route('boyong.edit', $boyong->id) }}"
