@@ -29,9 +29,9 @@
             <x-input-label for="status" value="Status" />
             <select id="status" name="status" class="mt-1 w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                 <option value="">Semua</option>
-                <option value="pending" @selected(request('status') === 'pending')>Pending</option>
-                <option value="approved" @selected(request('status') === 'approved')>Approved</option>
-                <option value="rejected" @selected(request('status') === 'rejected')>Rejected</option>
+                <option value="pending" @selected(request('status') === 'pending')>Belum Terbit</option>
+                <option value="approved" @selected(request('status') === 'approved')>SK3 Terbit</option>
+                <option value="rejected" @selected(request('status') === 'rejected')>Dibatalkan</option>
             </select>
         </div>
 
@@ -60,15 +60,15 @@
             <h3 class="mt-2 text-2xl font-bold text-gray-800">{{ $summary['total'] }}</h3>
         </div>
         <div class="rounded-xl border border-amber-100 bg-amber-50 p-4 shadow-sm">
-            <p class="text-xs font-bold uppercase text-amber-600">Pending</p>
+            <p class="text-xs font-bold uppercase text-amber-600">Belum Terbit</p>
             <h3 class="mt-2 text-2xl font-bold text-amber-700">{{ $summary['pending'] }}</h3>
         </div>
         <div class="rounded-xl border border-emerald-100 bg-emerald-50 p-4 shadow-sm">
-            <p class="text-xs font-bold uppercase text-emerald-600">Approved</p>
+            <p class="text-xs font-bold uppercase text-emerald-600">SK3 Terbit</p>
             <h3 class="mt-2 text-2xl font-bold text-emerald-700">{{ $summary['approved'] }}</h3>
         </div>
         <div class="rounded-xl border border-red-100 bg-red-50 p-4 shadow-sm">
-            <p class="text-xs font-bold uppercase text-red-600">Rejected</p>
+            <p class="text-xs font-bold uppercase text-red-600">Dibatalkan</p>
             <h3 class="mt-2 text-2xl font-bold text-red-700">{{ $summary['rejected'] }}</h3>
         </div>
         <div class="rounded-xl border border-sky-100 bg-sky-50 p-4 shadow-sm">
@@ -139,7 +139,7 @@
                                     };
                                 @endphp
                                 <span class="rounded-full px-2.5 py-1 text-xs font-bold {{ $statusClass }}">
-                                    {{ strtoupper($boyong->status) }}
+                                    {{ \App\Models\Boyong::labelStatus($boyong->status) }}
                                 </span>
                             </td>
                         </tr>

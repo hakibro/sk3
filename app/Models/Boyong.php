@@ -70,7 +70,7 @@ class Boyong extends Model
     }
 
     /**
-     * Hanya pengajuan pending yang boleh diubah: oleh pusat, atau asrama asalnya.
+     * Hanya pengajuan yang SK3-nya belum terbit yang boleh diubah, dan hanya oleh asrama asalnya.
      */
     public function bisaDiubahOleh(User $user): bool
     {
@@ -78,7 +78,19 @@ class Boyong extends Model
             return false;
         }
 
-        return $user->isPusat() || ($user->isAsrama() && $this->asrama_asal === $user->lembaga);
+        return $user->isAsrama() && $this->asrama_asal === $user->lembaga;
+    }
+
+    /**
+     * Label status untuk tampilan. Nilai 'approved' di database berarti SK3 sudah terbit.
+     */
+    public static function labelStatus(string $status): string
+    {
+        return match ($status) {
+            'approved' => 'SK3 Terbit',
+            'rejected' => 'Dibatalkan',
+            default => 'Belum Terbit',
+        };
     }
 
     /**

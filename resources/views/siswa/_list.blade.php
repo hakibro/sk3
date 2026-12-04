@@ -37,10 +37,12 @@
                 class="inline-flex items-center justify-center rounded-lg border border-gray-200 px-3 py-2 text-xs font-bold text-gray-600 hover:border-emerald-300 hover:text-emerald-700 w-full md:w-auto">
                 <x-heroicon-o-eye class="h-4 w-4 mr-2" /> Detail
             </a>
-            <a href="{{ route('boyong.create', $siswa->idperson) }}"
-                class="inline-flex items-center justify-center rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800 w-full md:w-auto">
-                <x-heroicon-o-document-plus class="h-4 w-4 mr-2" /> SK3
-            </a>
+            @if (Auth::user()->isAsrama())
+                <a href="{{ route('boyong.create', $siswa->idperson) }}"
+                    class="inline-flex items-center justify-center rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800 w-full md:w-auto">
+                    <x-heroicon-o-document-plus class="h-4 w-4 mr-2" /> SK3
+                </a>
+            @endif
         </div>
     </div>
 @empty

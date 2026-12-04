@@ -199,7 +199,7 @@
         </table>
 
         <p>
-            Telah mendapatkan persetujuan pengurus pusat untuk kembali ke rumah/boyong.
+            Telah menyelesaikan kewajiban pembayaran untuk kembali ke rumah/boyong.
             Berdasarkan pemeriksaan sistem, santri tersebut tidak memiliki tagihan aktif pada saat surat ini diterbitkan.
         </p>
         <p>Demikian surat keterangan ini dibuat agar dapat digunakan sebagaimana mestinya.</p>

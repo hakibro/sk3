@@ -91,6 +91,9 @@ test('pengurus asrama lain tidak bisa mengubah', function () {
 });
 
 test('daftar boyong membedakan tanggal pengajuan dan pembuatan, serta menampilkan tombol edit', function () {
+    $this->pembayaran->shouldReceive('batasTagihanBoyong')->andReturn([]);
+    $this->pembayaran->shouldReceive('getTotalBelumLunas')->andReturn(0);
+
     $this->actingAs($this->pengurus)
         ->get(route('boyong.index'))
         ->assertOk()

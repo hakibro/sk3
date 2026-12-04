@@ -33,7 +33,13 @@ class BoyongController extends Controller
 
         $daftarBoyong = $query->latest()->paginate(20);
 
-        return view('boyong.index', compact('daftarBoyong'));
+        // Tagihan dibayar di sistem lain, jadi kelunasan dicek langsung per baris.
+        $bisaCetak = $daftarBoyong->getCollection()->mapWithKeys(fn (Boyong $boyong) => [
+            $boyong->id => $boyong->status !== 'rejected'
+                && $this->boyongService->getTotalBelumLunasSaatIni($boyong) <= 0,
+        ]);
+
+        return view('boyong.index', compact('daftarBoyong', 'bisaCetak'));
     }
 
     public function laporan(Request $request)
@@ -94,7 +100,7 @@ class BoyongController extends Controller
             abort(403, 'Anda tidak memiliki akses ke data ini.');
         }
 
-        // Pengajuan yang ditolak tidak lagi punya kewajiban pelunasan.
+        // Pengajuan yang dibatalkan tidak lagi punya kewajiban pelunasan.
         $tagihanWajib = $boyong->status === 'rejected'
             ? null
             : collect($this->boyongService->getDetailBelumLunasSaatIni($boyong))->map(fn ($item) => (array) $item);
@@ -107,13 +113,13 @@ class BoyongController extends Controller
      */
     public function create(Request $request, $idperson)
     {
-        if (! Auth::user()->isAsrama() && ! Auth::user()->isPusat()) {
-            abort(403, 'Hanya pengurus asrama atau pengurus pusat yang dapat membuat SK3.');
+        if (! Auth::user()->isAsrama()) {
+            abort(403, 'Hanya pengurus asrama yang dapat membuat SK3.');
         }
 
         $siswa = Siswa::findOrFail($idperson);
 
-        if (Auth::user()->isAsrama() && $siswa->asrama !== Auth::user()->lembaga) {
+        if ($siswa->asrama !== Auth::user()->lembaga) {
             abort(403, 'Anda tidak memiliki akses ke santri di asrama lain.');
         }
 
@@ -134,17 +140,17 @@ class BoyongController extends Controller
      */
     public function store(Request $request)
     {
-        if (! Auth::user()->isAsrama() && ! Auth::user()->isPusat()) {
-            abort(403, 'Hanya pengurus asrama atau pengurus pusat yang dapat membuat SK3.');
+        if (! Auth::user()->isAsrama()) {
+            abort(403, 'Hanya pengurus asrama yang dapat membuat SK3.');
         }
 
         $request->validate(['idperson' => 'required'] + $this->aturanPengajuan());
 
         try {
             $boyong = $this->boyongService->ajukanBoyong($request->idperson, $request->all());
-            $message = $boyong->status === 'approved'
-                ? 'Surat boyong berhasil dibuat dan siap dicetak.'
-                : 'Pengajuan boyong berhasil dikirim ke pengurus pusat.';
+            $message = $boyong->pembayaran_belum_lunas
+                ? 'Pengajuan tersimpan. Tombol Cetak SK3 muncul setelah tagihan lunas.'
+                : 'Pengajuan tersimpan. SK3 sudah bisa dicetak.';
 
             return redirect()->route('boyong.index')->with('success', $message);
         } catch (\Exception $e) {
@@ -194,38 +200,22 @@ class BoyongController extends Controller
         }
     }
 
-    /**
-     * Fitur Pengurus Pusat: Approve atau Reject
-     */
-    public function updateStatus(Request $request, $id)
+    public function batalkan($id)
     {
-        // Hanya Pengurus Pusat yang bisa akses ini
-        if (! Auth::user()->isPusat()) {
-            abort(403, 'Hanya pengurus pusat yang dapat melakukan persetujuan.');
-        }
-
-        $request->validate([
-            'status' => 'required|in:approved,rejected',
-            'catatan_pusat' => 'nullable|string',
-        ]);
-
         $boyong = Boyong::findOrFail($id);
+        abort_unless($boyong->bisaDiubahOleh(Auth::user()), 403, 'Pengajuan ini tidak dapat dibatalkan.');
 
         try {
-            if ($request->status === 'approved') {
-                $this->boyongService->setujui($boyong, $request->catatan_pusat);
-            } else {
-                $this->boyongService->tolak($boyong, $request->catatan_pusat);
-            }
+            $this->boyongService->batalkan($boyong);
 
-            return back()->with('success', 'Status pengajuan berhasil diperbarui.');
+            return back()->with('success', 'Pengajuan dibatalkan. Tagihan yang di-cut sudah dipulihkan.');
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
     }
 
     /**
-     * Fitur Cetak Surat (Hanya jika status Approved)
+     * Cetak SK3: terbit otomatis begitu tagihan wajib lunas sudah dibayar.
      */
     public function cetakSurat($id)
     {
@@ -235,8 +225,8 @@ class BoyongController extends Controller
             abort(403, 'Anda tidak memiliki akses ke surat ini.');
         }
 
-        if ($boyong->status !== 'approved') {
-            return back()->with('error', 'Surat hanya bisa dicetak jika sudah disetujui pusat.');
+        if ($boyong->status === 'rejected') {
+            return back()->with('error', 'Pengajuan ini dibatalkan, SK3 tidak dapat dicetak.');
         }
 
         // Cetak SK3 hanya bila seluruh sisa tagihan aktif telah lunas (sisa potongan kos makan/SPP).
@@ -246,9 +236,7 @@ class BoyongController extends Controller
             return back()->with('error', 'SK3 belum bisa dicetak karena masih ada sisa tagihan Rp '.number_format($sisaTagihanSaatIni, 0, ',', '.').'. Lunasi sisa potongan (kos makan/SPP) terlebih dahulu.');
         }
 
-        if (! $boyong->public_token) {
-            $boyong->update(['public_token' => $this->boyongService->generatePublicToken()]);
-        }
+        $boyong = $this->boyongService->terbitkan($boyong);
 
         $kopSurat = AppSetting::kopSurat();
 
@@ -261,6 +249,10 @@ class BoyongController extends Controller
 
         if (Auth::user()->isAsrama() && $boyong->asrama_asal !== Auth::user()->lembaga) {
             abort(403, 'Anda tidak memiliki akses ke surat ini.');
+        }
+
+        if ($boyong->status === 'rejected') {
+            return back()->with('error', 'Pengajuan ini sudah dibatalkan.');
         }
 
         $sisaTagihanSaatIni = $this->boyongService->getTotalBelumLunasSaatIni($boyong);

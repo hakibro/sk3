@@ -365,6 +365,30 @@ class PembayaranService
     }
 
     /**
+     * Khusus data uji: isi lunas (debet = kredit) tagihan wajib lunas boyong,
+     * tanpa membuat transaksi di tbl_ips_trans.
+     *
+     * @return int jumlah baris yang dilunasi
+     */
+    public function lunasiTagihan(string $idperson, array $batas): int
+    {
+        $periodes = $this->periodesAktif();
+        $placeholders = implode(',', array_fill(0, count($periodes), '?'));
+        [$unit, $jatuhTempo, $filter] = $this->filterTagihan($batas);
+
+        return DB::update("
+            UPDATE daruttaqwa_trans.ips_siswa iis
+            SET iis.jml_debet = iis.jml_kredit, iis.lunas = 1, iis.lunas_tgl = CURDATE()
+            WHERE iis.idperson = ?
+              AND iis.idperiode IN ({$placeholders})
+              AND iis.status = '1'
+              AND {$unit}
+              AND {$jatuhTempo}
+              AND (iis.jml_kredit - iis.jml_debet) > 0
+        ", array_merge([$idperson], $periodes, $filter));
+    }
+
+    /**
      * Jalankan cut-off pembayaran boyong: set status='0' pada semua baris tagihan
      * (ips_siswa) unit terpilih mulai batas tanggal boyong, lintas periode.
      * Lihat batasTagihanBoyong() untuk aturan batas bulan per unit.

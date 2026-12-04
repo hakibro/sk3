@@ -209,7 +209,7 @@
                             @if ($boyong)
                                 Tagihan dan cut-off pembayaran dihitung ulang saat perubahan disimpan.
                             @else
-                                {{ Auth::user()->isPusat() ? 'Pengurus pusat akan langsung membuat surat approved.' : 'Pengajuan akan masuk ke antrean validasi pengurus pusat.' }}
+                                SK3 bisa dicetak setelah seluruh tagihan wajib lunas, tanpa persetujuan pengurus pusat.
                             @endif
                         </p>
                         <x-primary-button class="justify-center">

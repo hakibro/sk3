@@ -51,7 +51,7 @@
                             <dt class="text-gray-500">Status</dt>
                             <dd>
                                 <span class="inline-flex rounded-full bg-green-100 px-2.5 py-1 text-xs font-bold text-green-700">
-                                    {{ strtoupper($boyong->status) }}
+                                    {{ \App\Models\Boyong::labelStatus($boyong->status) }}
                                 </span>
                             </dd>
                         </div>
@@ -72,13 +72,15 @@
                         </div>
                         @endif
                         <div>
-                            <dt class="text-gray-500">Tanggal Disetujui</dt>
+                            <dt class="text-gray-500">Tanggal Terbit</dt>
                             <dd class="font-semibold text-gray-800">{{ optional($boyong->tgl_disetujui)->translatedFormat('d F Y H:i') ?? '-' }}</dd>
                         </div>
+                        @if ($boyong->validator)
                         <div>
                             <dt class="text-gray-500">Validator</dt>
                             <dd class="font-semibold text-gray-800">{{ $boyong->validator->name ?? 'Pengurus Pusat' }}</dd>
                         </div>
+                        @endif
                     </dl>
                 </div>
             </div>

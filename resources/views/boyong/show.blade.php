@@ -1,23 +1,24 @@
 <x-app-layout>
     @php
         [$statusClass, $statusLabel] = match ($boyong->status) {
-            'approved' => ['bg-emerald-100 text-emerald-700', 'Disetujui'],
-            'rejected' => ['bg-red-100 text-red-700', 'Ditolak'],
-            default => ['bg-amber-100 text-amber-700', 'Menunggu Persetujuan'],
+            'approved' => ['bg-emerald-100 text-emerald-700', 'SK3 Terbit'],
+            'rejected' => ['bg-red-100 text-red-700', 'Dibatalkan'],
+            default => ['bg-amber-100 text-amber-700', 'Belum Terbit'],
         };
         $rupiah = fn ($nilai) => 'Rp '.number_format((float) $nilai, 0, ',', '.');
         $nama = $boyong->siswa->nama ?? 'Data santri tidak ditemukan';
         $totalWajib = (int) ($tagihanWajib?->sum('selisih') ?? 0);
+        $bisaCetak = $tagihanWajib !== null && $totalWajib <= 0;
         $tagihanTersimpan = $boyong->snapshot_tagihan['detail_belum_lunas'] ?? [];
 
         $langkah = [
             ['Diajukan', $boyong->created_at, 'oleh '.($boyong->pengurus->name ?? '-'), true],
-            match ($boyong->status) {
-                'approved' => ['Disetujui pusat', $boyong->tgl_disetujui, 'oleh '.($boyong->validator->name ?? 'Pengurus Pusat'), true],
-                'rejected' => ['Ditolak pusat', null, null, true],
-                default => ['Persetujuan pusat', null, 'Belum diproses', false],
-            },
             ['Cut-off pembayaran', $boyong->cut_off_at, $boyong->cut_off_status === 'sudah' ? 'Sudah dijalankan' : 'Belum dijalankan', $boyong->cut_off_status === 'sudah'],
+            match ($boyong->status) {
+                'approved' => ['SK3 terbit', $boyong->tgl_disetujui, null, true],
+                'rejected' => ['Dibatalkan', null, null, true],
+                default => ['Penerbitan SK3', null, $bisaCetak ? 'Siap dicetak' : 'Menunggu pelunasan', false],
+            },
         ];
     @endphp
 
@@ -25,6 +26,9 @@
         <x-heroicon-o-arrow-left class="mr-1 h-4 w-4" /> Data Boyong
     </a>
 
+    @if (session('success'))
+        <div class="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">{{ session('success') }}</div>
+    @endif
     @if (session('error'))
         <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
     @endif
@@ -50,13 +54,13 @@
         </div>
 
         <div class="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            @if ($boyong->status === 'approved' && $totalWajib <= 0)
+            @if ($bisaCetak)
                 <a href="{{ route('boyong.cetak', $boyong->id) }}" target="_blank"
                     class="inline-flex items-center justify-center rounded-lg bg-white px-4 py-2 text-sm font-bold text-emerald-800 hover:bg-emerald-50">
-                    <x-heroicon-o-printer class="mr-2 h-5 w-5" /> Cetak Surat
+                    <x-heroicon-o-printer class="mr-2 h-5 w-5" /> Cetak SK3
                 </a>
             @endif
-            @if ($boyong->pembayaran_belum_lunas)
+            @if ($boyong->pembayaran_belum_lunas && $boyong->status !== 'rejected')
                 <a href="{{ route('boyong.cetak-keterangan', $boyong->id) }}" target="_blank"
                     class="inline-flex items-center justify-center rounded-lg border border-white/40 px-4 py-2 text-sm font-bold text-white hover:bg-white/10">
                     <x-heroicon-o-document-text class="mr-2 h-5 w-5" /> Cetak Keterangan
@@ -67,6 +71,14 @@
                     class="inline-flex items-center justify-center rounded-lg border border-white/40 px-4 py-2 text-sm font-bold text-white hover:bg-white/10">
                     <x-heroicon-o-pencil-square class="mr-2 h-5 w-5" /> Edit
                 </a>
+                <form action="{{ route('boyong.batalkan', $boyong->id) }}" method="POST" class="flex flex-col"
+                    onsubmit="return confirm('Batalkan pengajuan ini? Tagihan yang di-cut akan dipulihkan.')">
+                    @csrf
+                    @method('PATCH')
+                    <button class="inline-flex items-center justify-center rounded-lg border border-red-300 px-4 py-2 text-sm font-bold text-red-100 hover:bg-red-500/20">
+                        <x-heroicon-o-x-circle class="mr-2 h-5 w-5" /> Batalkan Pengajuan
+                    </button>
+                </form>
             @endif
         </div>
     </div>
@@ -173,7 +185,7 @@
                 <ol class="space-y-4">
                     @foreach ($langkah as [$judul, $waktu, $keterangan, $selesai])
                         <li class="flex gap-3 text-sm">
-                            <span class="mt-1 h-3 w-3 shrink-0 rounded-full {{ $selesai ? ($judul === 'Ditolak pusat' ? 'bg-red-500' : 'bg-emerald-600') : 'bg-gray-300' }}"></span>
+                            <span class="mt-1 h-3 w-3 shrink-0 rounded-full {{ $selesai ? ($judul === 'Dibatalkan' ? 'bg-red-500' : 'bg-emerald-600') : 'bg-gray-300' }}"></span>
                             <div>
                                 <p class="font-semibold text-gray-800">{{ $judul }}</p>
                                 @if ($waktu)

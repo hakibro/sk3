@@ -88,16 +88,11 @@
             </main>
         </div>
 
-        @php
-            // Contoh sederhana: Ambil jumlah pengajuan pending jika user adalah Pusat
-            $pendingCount = Auth::user()->isPusat() ? \App\Models\Boyong::where('status', 'pending')->count() : 0;
-        @endphp
-
         <nav
             class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-gray-200 grid grid-cols-4 gap-1 py-2 px-2 z-50 shadow-[0_-2px_16px_rgba(15,23,42,0.08)]">
             <x-bottom-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" icon="home">Home</x-bottom-nav-link>
 
-            <x-bottom-nav-link :href="route('boyong.index')" :active="request()->routeIs('boyong.*')" icon="arrow-right-on-rectangle" :badge="$pendingCount">Boyong</x-bottom-nav-link>
+            <x-bottom-nav-link :href="route('boyong.index')" :active="request()->routeIs('boyong.*')" icon="arrow-right-on-rectangle">Boyong</x-bottom-nav-link>
 
             @if (!Auth::user()->isAdmin())
                 <x-bottom-nav-link :href="route('siswa.index')" :active="request()->routeIs('siswa.*')" icon="magnifying-glass">Santri</x-bottom-nav-link>

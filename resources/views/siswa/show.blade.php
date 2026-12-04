@@ -4,10 +4,12 @@
             <h2 class="text-2xl font-bold text-gray-800">{{ $siswa->nama }}</h2>
             <p class="text-sm text-gray-500">ID {{ $siswa->idperson }} | {{ $siswa->asrama ?? '-' }} | Kamar {{ $siswa->kamar ?? '-' }}</p>
         </div>
-        <a href="{{ route('boyong.create', $siswa->idperson) }}"
-            class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700">
-            <x-heroicon-o-document-plus class="h-5 w-5 mr-2" /> Ajukan SK3
-        </a>
+        @if (Auth::user()->isAsrama())
+            <a href="{{ route('boyong.create', $siswa->idperson) }}"
+                class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700">
+                <x-heroicon-o-document-plus class="h-5 w-5 mr-2" /> Ajukan SK3
+            </a>
+        @endif
     </div>
 
     <div class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">

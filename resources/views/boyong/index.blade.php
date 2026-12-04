@@ -5,7 +5,7 @@
                 <x-heroicon-o-arrow-right-on-rectangle class="h-6 w-6 inline-block text-indigo-600 mr-2 -mt-1" />Data SK3 / Santri Boyong
             </h2>
             <p class="text-sm text-gray-500">
-                {{ Auth::user()->isPusat() ? 'Validasi pengajuan asrama dan cetak surat santri boyong.' : 'Pantau pengajuan santri boyong dari asrama Anda.' }}
+                {{ Auth::user()->isPusat() ? 'Pantau pengajuan boyong dan penerbitan SK3.' : 'Pantau pengajuan santri boyong dari asrama Anda.' }}
             </p>
         </div>
         <div class="flex flex-col gap-2 sm:flex-row">
@@ -13,10 +13,12 @@
                 class="inline-flex items-center justify-center rounded-lg border border-indigo-200 px-4 py-2 text-sm font-bold text-indigo-700 hover:bg-indigo-50">
                 <x-heroicon-o-chart-bar class="h-5 w-5 mr-2" /> Laporan
             </a>
-            <a href="{{ route('siswa.index') }}"
-                class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700">
-                <x-heroicon-o-plus class="h-5 w-5 mr-2" /> Pengajuan Baru
-            </a>
+            @if (Auth::user()->isAsrama())
+                <a href="{{ route('siswa.index') }}"
+                    class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700">
+                    <x-heroicon-o-plus class="h-5 w-5 mr-2" /> Pengajuan Baru
+                </a>
+            @endif
         </div>
     </div>
 
@@ -43,7 +45,7 @@
                         <p class="mt-1 text-xs text-gray-500">ID {{ $boyong->idperson }} | {{ $boyong->asrama_asal ?? '-' }}</p>
                     </div>
                     <span class="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold {{ $statusClass }}">
-                        {{ strtoupper($boyong->status) }}
+                        {{ \App\Models\Boyong::labelStatus($boyong->status) }}
                     </span>
                 </div>
 
@@ -91,25 +93,6 @@
                 @endif
 
                 <div class="mt-4 flex flex-col gap-2">
-                    @if (Auth::user()->isPusat() && $boyong->status === 'pending')
-                        <form action="{{ route('boyong.update-status', $boyong->id) }}" method="POST" class="space-y-2">
-                            @csrf
-                            @method('PATCH')
-                            <textarea name="catatan_pusat" rows="2"
-                                class="w-full rounded-lg border-gray-200 text-xs focus:border-emerald-500 focus:ring-emerald-500"
-                                placeholder="Catatan pusat"></textarea>
-                            <div class="grid grid-cols-2 gap-2">
-                                <button name="status" value="rejected"
-                                    class="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-600">
-                                    Tolak
-                                </button>
-                                <button name="status" value="approved"
-                                    class="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">
-                                    Setujui
-                                </button>
-                            </div>
-                        </form>
-                    @endif
 
                     <a href="{{ route('boyong.show', $boyong->id) }}"
                         class="inline-flex items-center justify-center rounded-lg border border-gray-200 px-3 py-2 text-xs font-bold text-gray-700">
@@ -121,21 +104,30 @@
                             class="inline-flex items-center justify-center rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700">
                             <x-heroicon-o-pencil-square class="h-4 w-4 mr-2" /> Edit Pengajuan
                         </a>
+                        <form action="{{ route('boyong.batalkan', $boyong->id) }}" method="POST" class="flex flex-col"
+                            onsubmit="return confirm('Batalkan pengajuan ini? Tagihan yang di-cut akan dipulihkan.')">
+                            @csrf
+                            @method('PATCH')
+                            <button class="inline-flex items-center justify-center rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-600">
+                                <x-heroicon-o-x-circle class="h-4 w-4 mr-2" /> Batalkan Pengajuan
+                            </button>
+                        </form>
                     @endif
 
-                    @if ($boyong->pembayaran_belum_lunas)
+                    @if ($boyong->pembayaran_belum_lunas && $boyong->status !== 'rejected')
                         <a href="{{ route('boyong.cetak-keterangan', $boyong->id) }}" target="_blank"
                             class="inline-flex items-center justify-center rounded-lg bg-amber-600 px-3 py-2 text-xs font-bold text-white">
                             <x-heroicon-o-document-text class="h-4 w-4 mr-2" /> Cetak Keterangan
                         </a>
                     @endif
 
-                    @if ($boyong->status === 'approved')
+                    @if ($bisaCetak[$boyong->id])
                         <a href="{{ route('boyong.cetak', $boyong->id) }}" target="_blank"
                             class="inline-flex items-center justify-center rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">
-                            <x-heroicon-o-printer class="h-4 w-4 mr-2" /> Cetak Surat
+                            <x-heroicon-o-printer class="h-4 w-4 mr-2" /> Cetak SK3
                         </a>
                     @endif
+
                 </div>
             </div>
         @empty
@@ -202,7 +194,7 @@
                                     };
                                 @endphp
                                 <span class="rounded-full px-2.5 py-1 text-xs font-bold {{ $statusClass }}">
-                                    {{ str_replace('_', ' ', strtoupper($boyong->status)) }}
+                                    {{ \App\Models\Boyong::labelStatus($boyong->status) }}
                                 </span>
                                 @if ($boyong->catatan_pusat)
                                     <div class="mt-2 max-w-xs text-xs text-gray-500">{{ $boyong->catatan_pusat }}</div>
@@ -217,25 +209,6 @@
                             </td>
                             <td class="px-4 py-4">
                                 <div class="flex flex-col items-end gap-2">
-                                    @if (Auth::user()->isPusat() && $boyong->status === 'pending')
-                                        <form action="{{ route('boyong.update-status', $boyong->id) }}" method="POST" class="flex flex-col gap-2 md:min-w-64">
-                                            @csrf
-                                            @method('PATCH')
-                                            <textarea name="catatan_pusat" rows="2"
-                                                class="w-full rounded-lg border-gray-200 text-xs focus:border-indigo-500 focus:ring-indigo-500"
-                                                placeholder="Catatan pusat (opsional untuk setuju, disarankan untuk tolak)"></textarea>
-                                            <div class="flex justify-end gap-2">
-                                                <button name="status" value="rejected"
-                                                    class="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50">
-                                                    Tolak
-                                                </button>
-                                                <button name="status" value="approved"
-                                                    class="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800">
-                                                    Setujui
-                                                </button>
-                                            </div>
-                                        </form>
-                                    @endif
 
                                     <a href="{{ route('boyong.show', $boyong->id) }}"
                                         class="inline-flex items-center rounded-lg border border-gray-200 px-3 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">
@@ -247,21 +220,30 @@
                                             class="inline-flex items-center rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50">
                                             <x-heroicon-o-pencil-square class="h-4 w-4 mr-2" /> Edit
                                         </a>
+                                        <form action="{{ route('boyong.batalkan', $boyong->id) }}" method="POST" class="flex"
+                                            onsubmit="return confirm('Batalkan pengajuan ini? Tagihan yang di-cut akan dipulihkan.')">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button class="inline-flex items-center rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50">
+                                                <x-heroicon-o-x-circle class="h-4 w-4 mr-2" /> Batalkan
+                                            </button>
+                                        </form>
                                     @endif
 
-                                    @if ($boyong->pembayaran_belum_lunas)
+                                    @if ($boyong->pembayaran_belum_lunas && $boyong->status !== 'rejected')
                                         <a href="{{ route('boyong.cetak-keterangan', $boyong->id) }}" target="_blank"
                                             class="inline-flex items-center rounded-lg bg-amber-600 px-3 py-2 text-xs font-bold text-white hover:bg-amber-700">
                                             <x-heroicon-o-document-text class="h-4 w-4 mr-2" /> Keterangan
                                         </a>
                                     @endif
 
-                                    @if ($boyong->status === 'approved')
+                                    @if ($bisaCetak[$boyong->id])
                                         <a href="{{ route('boyong.cetak', $boyong->id) }}" target="_blank"
                                             class="inline-flex items-center rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800">
-                                            <x-heroicon-o-printer class="h-4 w-4 mr-2" /> Cetak
+                                            <x-heroicon-o-printer class="h-4 w-4 mr-2" /> Cetak SK3
                                         </a>
                                     @endif
+
                                 </div>
                             </td>
                         </tr>

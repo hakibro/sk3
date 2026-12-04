@@ -20,7 +20,7 @@
                     <p class="text-sm text-emerald-200">Assalamu'alaikum, {{ $user->name }}</p>
                     <h2 class="mt-1 text-2xl font-bold">Sistem SK3 Santri Boyong</h2>
                     <p class="mt-1 text-sm text-emerald-100">
-                        {{ $user->isPusat() ? 'Pantau validasi pengajuan asrama dan penerbitan surat.' : ($user->isAsrama() ? 'Ajukan santri boyong dan catat kebutuhan cut pembayaran.' : 'Kelola akun pengurus dan konfigurasi aplikasi.') }}
+                        {{ $user->isPusat() ? 'Pantau pengajuan asrama dan penerbitan SK3.' : ($user->isAsrama() ? 'Ajukan santri boyong dan catat kebutuhan cut pembayaran.' : 'Kelola akun pengurus dan konfigurasi aplikasi.') }}
                     </p>
                 </div>
             </div>
@@ -42,15 +42,15 @@
             <h3 class="mt-2 text-2xl font-bold text-gray-800">{{ $totalBoyong }}</h3>
         </div>
         <div class="rounded-xl border border-amber-100 bg-amber-50 p-4 shadow-sm">
-            <p class="text-xs font-bold uppercase text-amber-600">Menunggu</p>
+            <p class="text-xs font-bold uppercase text-amber-600">Belum Terbit</p>
             <h3 class="mt-2 text-2xl font-bold text-amber-700">{{ $pendingCount }}</h3>
         </div>
         <div class="rounded-xl border border-emerald-100 bg-emerald-50 p-4 shadow-sm">
-            <p class="text-xs font-bold uppercase text-emerald-600">Disetujui</p>
+            <p class="text-xs font-bold uppercase text-emerald-600">SK3 Terbit</p>
             <h3 class="mt-2 text-2xl font-bold text-emerald-700">{{ $approvedCount }}</h3>
         </div>
         <div class="rounded-xl border border-red-100 bg-red-50 p-4 shadow-sm">
-            <p class="text-xs font-bold uppercase text-red-600">Ditolak</p>
+            <p class="text-xs font-bold uppercase text-red-600">Dibatalkan</p>
             <h3 class="mt-2 text-2xl font-bold text-red-700">{{ $rejectedCount }}</h3>
         </div>
     </div>
@@ -60,14 +60,14 @@
             <a href="{{ route('siswa.index') }}" class="rounded-xl border border-gray-100 bg-white p-5 shadow-sm transition hover:border-emerald-300">
                 <x-heroicon-o-academic-cap class="h-6 w-6 text-emerald-600" />
                 <h4 class="mt-4 font-bold text-gray-800">Cari Santri</h4>
-                <p class="mt-1 text-sm text-gray-500">Cek asrama, kamar, dan status pembayaran sebelum membuat SK3.</p>
+                <p class="mt-1 text-sm text-gray-500">Cek asrama, kamar, dan status pembayaran santri.</p>
             </a>
         @endif
 
         <a href="{{ route('boyong.index') }}" class="rounded-xl border border-gray-100 bg-white p-5 shadow-sm transition hover:border-emerald-300">
             <x-heroicon-o-document-check class="h-6 w-6 text-teal-600" />
             <h4 class="mt-4 font-bold text-gray-800">Daftar Boyong</h4>
-            <p class="mt-1 text-sm text-gray-500">{{ $user->isPusat() ? 'Validasi pengajuan dan cetak surat dengan QR verifikasi.' : 'Pantau status pengajuan dari asrama Anda.' }}</p>
+            <p class="mt-1 text-sm text-gray-500">{{ $user->isPusat() ? 'Lihat pengajuan dan cetak SK3 yang sudah lunas.' : 'Pantau status pengajuan dari asrama Anda.' }}</p>
         </a>
 
         @if ($user->isAdmin())
@@ -80,9 +80,9 @@
     </div>
 
     <div class="mt-6 rounded-xl border border-emerald-100 bg-white p-5 shadow-sm">
-        <h3 class="font-bold text-gray-800">{{ $user->isPusat() ? 'Catatan Validasi Pusat' : 'Pengingat Pengurus Asrama' }}</h3>
+        <h3 class="font-bold text-gray-800">{{ $user->isPusat() ? 'Catatan Pengurus Pusat' : 'Pengingat Pengurus Asrama' }}</h3>
         <p class="mt-2 text-sm leading-relaxed text-gray-600">
-            {{ $user->isPusat() ? 'Setiap persetujuan akan menghasilkan nomor surat dan QR publik untuk verifikasi dokumen tanpa login.' : 'Jika masih ada tunggakan, sistem menyimpan snapshot tagihan dan aturan cut pembayaran untuk dibaca sistem pembayaran.' }}
+            {{ $user->isPusat() ? 'SK3 terbit otomatis setelah tagihan lunas, lengkap dengan nomor surat dan QR publik untuk verifikasi tanpa login.' : 'Jika masih ada tunggakan, sistem menyimpan snapshot tagihan dan aturan cut pembayaran untuk dibaca sistem pembayaran.' }}
         </p>
     </div>
 </x-app-layout>

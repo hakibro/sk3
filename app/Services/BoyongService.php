@@ -61,18 +61,10 @@ class BoyongService
                 'idperson' => $idperson,
                 'user_id' => $user->id,
                 'asrama_asal' => $siswa->asrama,
-                'status' => $user->isPusat() ? 'approved' : 'pending',
-                'catatan_pusat' => $user->isPusat() ? 'Dibuat langsung oleh pengurus pusat.' : null,
+                'status' => 'pending',
                 'cut_off_status' => 'belum',
-                'tgl_disetujui' => $user->isPusat() ? now() : null,
-                'approved_by' => $user->isPusat() ? $user->id : null,
-                'public_token' => $user->isPusat() ? $this->generatePublicToken() : null,
                 ...$this->dataPengajuan($idperson, $data, $kelayakan),
             ]);
-
-            if ($user->isPusat()) {
-                $boyong->update(['nomor_surat' => $this->generateNomorSurat($boyong)]);
-            }
 
             // Jalankan cut-off pembayaran segera saat pengajuan SK3 disimpan.
             $this->cutOff($boyong);
@@ -88,7 +80,7 @@ class BoyongService
     public function ubahPengajuan(Boyong $boyong, array $data): Boyong
     {
         return DB::transaction(function () use ($boyong, $data) {
-            // Dikunci agar tidak berubah selagi pusat menyetujui/menolak.
+            // Dikunci agar tidak berubah selagi SK3 diterbitkan.
             $boyong = Boyong::lockForUpdate()->findOrFail($boyong->id);
 
             if (! $boyong->bisaDiubahOleh(Auth::user())) {
@@ -144,18 +136,28 @@ class BoyongService
         ];
     }
 
-    public function setujui(Boyong $boyong, ?string $catatan = null): Boyong
+    /**
+     * Terbitkan SK3 untuk pengajuan yang tagihannya sudah lunas (pemanggil wajib memeriksa).
+     * Status 'approved' berarti SK3 sudah terbit; idempoten untuk cetak ulang.
+     */
+    public function terbitkan(Boyong $boyong): Boyong
     {
-        $boyong->update([
-            'status' => 'approved',
-            'catatan_pusat' => $catatan,
-            'tgl_disetujui' => now(),
-            'approved_by' => Auth::id(),
-            'nomor_surat' => $boyong->nomor_surat ?: $this->generateNomorSurat($boyong),
-            'public_token' => $boyong->public_token ?: $this->generatePublicToken(),
-        ]);
+        return DB::transaction(function () use ($boyong) {
+            $boyong = Boyong::lockForUpdate()->findOrFail($boyong->id);
 
-        return $boyong;
+            if ($boyong->status === 'rejected') {
+                throw new RuntimeException('Pengajuan yang dibatalkan tidak dapat diterbitkan SK3-nya.');
+            }
+
+            $boyong->update([
+                'status' => 'approved',
+                'tgl_disetujui' => $boyong->tgl_disetujui ?? now(),
+                'nomor_surat' => $boyong->nomor_surat ?: $this->generateNomorSurat($boyong),
+                'public_token' => $boyong->public_token ?: $this->generatePublicToken(),
+            ]);
+
+            return $boyong;
+        });
     }
 
     /**
@@ -216,6 +218,23 @@ class BoyongService
         );
     }
 
+    /**
+     * Khusus data uji: lunasi tagihan wajib lunas boyong.
+     */
+    public function lunasiTagihan(Boyong $boyong): int
+    {
+        $tanggalBoyong = optional($boyong->tanggal_boyong)->toDateString() ?? now()->toDateString();
+
+        $jumlah = $this->pembayaranService->lunasiTagihan(
+            $boyong->idperson,
+            $this->batasTagihan($tanggalBoyong, $boyong->boyong_scope ?: [])
+        );
+
+        $this->pembayaranService->refreshStatusLunasSiswa($boyong->idperson);
+
+        return $jumlah;
+    }
+
     protected function batasTagihan(string $tanggalBoyong, array $scope): array
     {
         return $this->pembayaranService->batasTagihanBoyong(
@@ -256,21 +275,25 @@ class BoyongService
         ];
     }
 
-    public function tolak(Boyong $boyong, ?string $catatan = null): Boyong
+    /**
+     * Batalkan pengajuan yang SK3-nya belum terbit dan pulihkan cut-off pembayarannya.
+     * Disimpan sebagai 'rejected' agar riwayatnya tetap ada dan santri bisa diajukan lagi.
+     */
+    public function batalkan(Boyong $boyong): Boyong
     {
-        return DB::transaction(function () use ($boyong, $catatan) {
-            // Batalkan cut-off yang sudah berjalan bila pengajuan ditolak.
+        return DB::transaction(function () use ($boyong) {
+            $boyong = Boyong::lockForUpdate()->findOrFail($boyong->id);
+
+            if (! $boyong->bisaDiubahOleh(Auth::user())) {
+                throw new RuntimeException('Pengajuan ini tidak dapat dibatalkan.');
+            }
+
             if ($boyong->cut_off_status === 'sudah') {
                 $this->pembayaranService->batalkanCutOff($boyong->cut_off_rows ?? []);
             }
 
             $boyong->update([
                 'status' => 'rejected',
-                'catatan_pusat' => $catatan,
-                'tgl_disetujui' => null,
-                'approved_by' => null,
-                'nomor_surat' => null,
-                'public_token' => null,
                 'cut_off_status' => 'belum',
                 'cut_off_at' => null,
                 'cut_off_by' => null,

@@ -28,7 +28,7 @@
                     <div class="max-w-xl">
                         <p class="text-sm font-bold uppercase tracking-[0.24em] text-emerald-300">Surat Keterangan Kembali Ke Rumah</p>
                         <h2 class="mt-4 text-4xl font-bold leading-tight">Alur boyong yang tertib, jelas, dan mudah diverifikasi.</h2>
-                        <p class="mt-4 text-base leading-relaxed text-emerald-100">Pengurus asrama mengajukan, pengurus pusat memvalidasi, dan dokumen dapat dicek melalui QR publik.</p>
+                        <p class="mt-4 text-base leading-relaxed text-emerald-100">Pengurus asrama mengajukan, SK3 terbit setelah tagihan lunas, dan dokumen dapat dicek melalui QR publik.</p>
                     </div>
                     <div class="grid grid-cols-3 gap-3 text-sm">
                         <div class="rounded-xl bg-white/10 p-4">
@@ -37,7 +37,7 @@
                         </div>
                         <div class="rounded-xl bg-white/10 p-4">
                             <div class="font-bold">Valid</div>
-                            <div class="mt-1 text-emerald-200">Persetujuan pusat</div>
+                            <div class="mt-1 text-emerald-200">SK3 terbit</div>
                         </div>
                         <div class="rounded-xl bg-white/10 p-4">
                             <div class="font-bold">QR</div>

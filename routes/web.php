@@ -44,8 +44,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/boyong/{id}/edit', [BoyongController::class, 'edit'])->name('boyong.edit');
     Route::put('/boyong/{id}', [BoyongController::class, 'update'])->name('boyong.update');
 
-    // Khusus Pusat: Approve/Reject (Secara teknis hanya bisa diakses via gate/check di controller)
-    Route::patch('/boyong/{id}/status', [BoyongController::class, 'updateStatus'])->name('boyong.update-status');
+    Route::patch('/boyong/{id}/batalkan', [BoyongController::class, 'batalkan'])->name('boyong.batalkan');
 
     // Cetak Surat
     Route::get('/boyong/{id}/cetak', [BoyongController::class, 'cetakSurat'])->name('boyong.cetak');

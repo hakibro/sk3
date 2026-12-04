@@ -12,6 +12,7 @@ beforeEach(function () {
         (object) ['idperiode' => '20262027', 'nama_unit' => 'MADIN', 'judul' => 'Syahriah Oktober', 'jml_kredit' => 60000, 'jml_debet' => 20000, 'selisih' => 40000, 'tgl_jurnal' => '2026-10-01'],
         (object) ['idperiode' => '20262027', 'nama_unit' => 'PPN', 'judul' => 'SPP Oktober', 'jml_kredit' => 50000, 'jml_debet' => 0, 'selisih' => 50000, 'tgl_jurnal' => '2026-10-01'],
     ])->byDefault();
+    $this->pembayaran->shouldReceive('getTotalBelumLunas')->andReturn(90000)->byDefault();
 
     $this->pengurus = User::factory()->create();
     $this->pengurus->forceFill(['role' => 'pengurus_asrama', 'lembaga' => 'Asrama Uji'])->save();
@@ -52,12 +53,12 @@ test('merinci tagihan yang harus dilunasi per unit beserta totalnya', function (
         ->assertDontSee(route('boyong.cetak', $this->boyong->id).'"', false);
 });
 
-test('surat bisa dicetak bila sudah disetujui dan tidak ada sisa tagihan', function () {
+test('tombol cetak sk3 muncul begitu tagihan lunas tanpa persetujuan', function () {
     $this->pembayaran->shouldReceive('getDetailBelumLunas')->andReturn([]);
-    $this->boyong->update(['status' => 'approved']);
 
     $this->actingAs($this->pengurus)
         ->get(route('boyong.show', $this->boyong->id))
+        ->assertSee('Cetak SK3')
         ->assertSee(route('boyong.cetak', $this->boyong->id).'"', false);
 });
 
