@@ -23,6 +23,8 @@ class Boyong extends Model
         'pembayaran_belum_lunas',
         'total_tagihan_saat_pengajuan',
         'kos_makan_bulan_berjalan',
+        'kos_makan_dibayar_at',
+        'kos_makan_dikonfirmasi_oleh',
         'spp_bulan_berjalan_full',
         'status_cut_pembayaran',
         'snapshot_tagihan',
@@ -41,6 +43,7 @@ class Boyong extends Model
         'tanggal_boyong' => 'date',
         'pembayaran_belum_lunas' => 'boolean',
         'spp_bulan_berjalan_full' => 'boolean',
+        'kos_makan_dibayar_at' => 'datetime',
         'snapshot_tagihan' => 'array',
         'boyong_scope' => 'array',
         'cut_off_rows' => 'array',
@@ -67,6 +70,20 @@ class Boyong extends Model
     public function validator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function konfirmatorKosMakan(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'kos_makan_dikonfirmasi_oleh');
+    }
+
+    /**
+     * Kos makan diisi manual (tidak ada di sistem pembayaran), jadi harus dikonfirmasi sebelum SK3 terbit.
+     * SK3 yang sudah terbit tidak ditagih ulang.
+     */
+    public function kosMakanBelumDibayar(): bool
+    {
+        return $this->status === 'pending' && $this->kos_makan_bulan_berjalan > 0 && ! $this->kos_makan_dibayar_at;
     }
 
     /**

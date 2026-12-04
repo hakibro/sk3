@@ -8,7 +8,8 @@
         $rupiah = fn ($nilai) => 'Rp '.number_format((float) $nilai, 0, ',', '.');
         $nama = $boyong->siswa->nama ?? 'Data santri tidak ditemukan';
         $totalWajib = (int) ($tagihanWajib?->sum('selisih') ?? 0);
-        $bisaCetak = $tagihanWajib !== null && $totalWajib <= 0;
+        $kosMakanBelumDibayar = $boyong->kosMakanBelumDibayar();
+        $bisaCetak = $tagihanWajib !== null && $totalWajib <= 0 && ! $kosMakanBelumDibayar;
         $tagihanTersimpan = $boyong->snapshot_tagihan['detail_belum_lunas'] ?? [];
 
         $langkah = [
@@ -17,7 +18,7 @@
             match ($boyong->status) {
                 'approved' => ['SK3 terbit', $boyong->tgl_disetujui, null, true],
                 'rejected' => ['Dibatalkan', null, null, true],
-                default => ['Penerbitan SK3', null, $bisaCetak ? 'Siap dicetak' : 'Menunggu pelunasan', false],
+                default => ['Penerbitan SK3', null, $bisaCetak ? 'Siap dicetak' : ($kosMakanBelumDibayar && $totalWajib <= 0 ? 'Menunggu konfirmasi kos makan' : 'Menunggu pelunasan'), false],
             },
         ];
     @endphp
@@ -60,6 +61,17 @@
                     <x-heroicon-o-printer class="mr-2 h-5 w-5" /> Cetak SK3
                 </a>
             @endif
+            @if ($boyong->kosMakanBelumDibayar() && $boyong->bisaDiubahOleh(Auth::user()))
+                <form action="{{ route('boyong.kos-makan', $boyong->id) }}" method="POST" class="flex flex-col"
+                    onsubmit="return confirm('Konfirmasi kos makan Rp {{ number_format($boyong->kos_makan_bulan_berjalan, 0, ',', '.') }} sudah dibayar? Tindakan ini tidak bisa dibatalkan.')">
+                    @csrf
+                    @method('PATCH')
+                    <button class="inline-flex items-center justify-center rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-amber-950 hover:bg-amber-300">
+                        <x-heroicon-o-banknotes class="mr-2 h-5 w-5" /> Konfirmasi Kos Makan Lunas
+                    </button>
+                </form>
+            @endif
+            
             @if ($boyong->pembayaran_belum_lunas && $boyong->status !== 'rejected')
                 <a href="{{ route('boyong.cetak-keterangan', $boyong->id) }}" target="_blank"
                     class="inline-flex items-center justify-center rounded-lg border border-white/40 px-4 py-2 text-sm font-bold text-white hover:bg-white/10">
@@ -94,6 +106,8 @@
                         <p class="mt-1 text-sm text-gray-600">
                             @if ($totalWajib > 0)
                                 {{ $tagihanWajib->count() }} tagihan belum lunas. SK3 belum bisa dicetak sebelum semuanya dibayar.
+                            @elseif ($kosMakanBelumDibayar)
+                                Tagihan sistem sudah lunas, tetapi pembayaran kos makan belum dikonfirmasi.
                             @else
                                 Tidak ada sisa tagihan yang menghalangi pencetakan SK3.
                             @endif
@@ -135,6 +149,11 @@
                             <div>
                                 <p class="font-semibold text-gray-800">Kos makan bulan berjalan</p>
                                 <p class="text-xs text-gray-500">Diisi manual oleh pengurus, di luar total tagihan sistem di atas.</p>
+                                @if ($boyong->kos_makan_dibayar_at)
+                                    <p class="mt-1 text-xs font-bold text-emerald-700">Sudah dibayar &middot; dikonfirmasi {{ $boyong->konfirmatorKosMakan->name ?? '-' }}, {{ $boyong->kos_makan_dibayar_at->translatedFormat('d M Y H:i') }}</p>
+                                @elseif ($kosMakanBelumDibayar)
+                                    <p class="mt-1 text-xs font-bold text-amber-700">Belum dikonfirmasi</p>
+                                @endif
                             </div>
                             <p class="shrink-0 font-bold text-gray-800">{{ $rupiah($boyong->kos_makan_bulan_berjalan) }}</p>
                         </div>

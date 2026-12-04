@@ -77,6 +77,20 @@ test('menyimpan perubahan memulihkan cut-off lama lalu menjalankan yang baru', f
         ->cut_off_rows->toBe(['baru-1']);
 });
 
+test('konfirmasi kos makan hanya direset bila nominalnya berubah', function (int $nominal, bool $tetap) {
+    $this->boyong->update(['kos_makan_bulan_berjalan' => 50000, 'kos_makan_dibayar_at' => now(), 'cut_off_status' => 'belum']);
+    $this->pembayaran->shouldReceive('batasTagihanBoyong')->andReturn([]);
+    $this->pembayaran->shouldReceive('getTotalBelumLunas')->andReturn(0);
+    $this->pembayaran->shouldReceive('getDetailBelumLunas')->andReturn([]);
+    $this->pembayaran->shouldReceive('cutOffPembayaran')->andReturn([]);
+
+    $this->actingAs($this->pengurus)
+        ->put(route('boyong.update', $this->boyong->id), ['kos_makan_bulan_berjalan' => $nominal] + $this->isian)
+        ->assertSessionHas('success');
+
+    expect($this->boyong->fresh()->kos_makan_dibayar_at !== null)->toBe($tetap);
+})->with([[50000, true], [75000, false]]);
+
 test('pengajuan yang sudah diproses tidak bisa diubah', function (string $status) {
     $this->boyong->update(['status' => $status]);
 

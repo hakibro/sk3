@@ -46,6 +46,8 @@ Route::middleware('auth')->group(function () {
 
     Route::patch('/boyong/{id}/batalkan', [BoyongController::class, 'batalkan'])->name('boyong.batalkan');
 
+    Route::patch('/boyong/{id}/kos-makan', [BoyongController::class, 'konfirmasiKosMakan'])->name('boyong.kos-makan');
+
     // Cetak Surat
     Route::get('/boyong/{id}/cetak', [BoyongController::class, 'cetakSurat'])->name('boyong.cetak');
     Route::get('/boyong/{id}/cetak-keterangan-pengajuan', [BoyongController::class, 'cetakKeteranganPengajuan'])->name('boyong.cetak-keterangan');

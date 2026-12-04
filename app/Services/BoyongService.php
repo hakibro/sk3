@@ -93,6 +93,11 @@ class BoyongService
 
             $kelayakan = $this->cekKelayakanBoyong($boyong->idperson, $data['tanggal_boyong'], $data['boyong_scope'] ?? []);
 
+            // Nominal kos makan berubah berarti konfirmasi lama tidak berlaku lagi.
+            if ((int) ($data['kos_makan_bulan_berjalan'] ?? 0) !== (int) $boyong->kos_makan_bulan_berjalan) {
+                $boyong->fill(['kos_makan_dibayar_at' => null, 'kos_makan_dikonfirmasi_oleh' => null]);
+            }
+
             $boyong->update([
                 ...$this->dataPengajuan($boyong->idperson, $data, $kelayakan),
                 'cut_off_status' => 'belum',
@@ -137,7 +142,7 @@ class BoyongService
     }
 
     /**
-     * Terbitkan SK3 untuk pengajuan yang tagihannya sudah lunas (pemanggil wajib memeriksa).
+     * Terbitkan SK3 untuk pengajuan yang tagihan sistemnya sudah lunas (pemanggil wajib memeriksa).
      * Status 'approved' berarti SK3 sudah terbit; idempoten untuk cetak ulang.
      */
     public function terbitkan(Boyong $boyong): Boyong
@@ -147,6 +152,10 @@ class BoyongService
 
             if ($boyong->status === 'rejected') {
                 throw new RuntimeException('Pengajuan yang dibatalkan tidak dapat diterbitkan SK3-nya.');
+            }
+
+            if ($boyong->kosMakanBelumDibayar()) {
+                throw new RuntimeException('Pembayaran kos makan belum dikonfirmasi.');
             }
 
             $boyong->update([
@@ -298,6 +307,27 @@ class BoyongService
                 'cut_off_at' => null,
                 'cut_off_by' => null,
                 'cut_off_rows' => null,
+            ]);
+
+            return $boyong;
+        });
+    }
+
+    /**
+     * Catat bahwa kos makan yang diinput manual sudah dibayar.
+     */
+    public function konfirmasiKosMakan(Boyong $boyong): Boyong
+    {
+        return DB::transaction(function () use ($boyong) {
+            $boyong = Boyong::lockForUpdate()->findOrFail($boyong->id);
+
+            if (! $boyong->bisaDiubahOleh(Auth::user()) || ! $boyong->kosMakanBelumDibayar()) {
+                throw new RuntimeException('Tidak ada kos makan yang perlu dikonfirmasi.');
+            }
+
+            $boyong->update([
+                'kos_makan_dibayar_at' => now(),
+                'kos_makan_dikonfirmasi_oleh' => Auth::id(),
             ]);
 
             return $boyong;

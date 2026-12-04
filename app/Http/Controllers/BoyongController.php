@@ -36,6 +36,7 @@ class BoyongController extends Controller
         // Tagihan dibayar di sistem lain, jadi kelunasan dicek langsung per baris.
         $bisaCetak = $daftarBoyong->getCollection()->mapWithKeys(fn (Boyong $boyong) => [
             $boyong->id => $boyong->status !== 'rejected'
+                && ! $boyong->kosMakanBelumDibayar()
                 && $this->boyongService->getTotalBelumLunasSaatIni($boyong) <= 0,
         ]);
 
@@ -148,8 +149,8 @@ class BoyongController extends Controller
 
         try {
             $boyong = $this->boyongService->ajukanBoyong($request->idperson, $request->all());
-            $message = $boyong->pembayaran_belum_lunas
-                ? 'Pengajuan tersimpan. Tombol Cetak SK3 muncul setelah tagihan lunas.'
+            $message = $boyong->pembayaran_belum_lunas || $boyong->kosMakanBelumDibayar()
+                ? 'Pengajuan tersimpan. Tombol Cetak SK3 muncul setelah tagihan dan kos makan lunas.'
                 : 'Pengajuan tersimpan. SK3 sudah bisa dicetak.';
 
             return redirect()->route('boyong.index')->with('success', $message);
@@ -214,8 +215,22 @@ class BoyongController extends Controller
         }
     }
 
+    public function konfirmasiKosMakan($id)
+    {
+        $boyong = Boyong::findOrFail($id);
+        abort_unless($boyong->bisaDiubahOleh(Auth::user()), 403, 'Hanya pengurus asrama pembuat surat yang dapat mengonfirmasi.');
+
+        try {
+            $this->boyongService->konfirmasiKosMakan($boyong);
+
+            return back()->with('success', 'Pembayaran kos makan dikonfirmasi.');
+        } catch (\Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
     /**
-     * Cetak SK3: terbit otomatis begitu tagihan wajib lunas sudah dibayar.
+     * Cetak SK3: terbit otomatis begitu tagihan wajib lunas dan kos makan sudah dibayar.
      */
     public function cetakSurat($id)
     {
@@ -234,6 +249,10 @@ class BoyongController extends Controller
 
         if ($sisaTagihanSaatIni > 0) {
             return back()->with('error', 'SK3 belum bisa dicetak karena masih ada sisa tagihan Rp '.number_format($sisaTagihanSaatIni, 0, ',', '.').'. Lunasi sisa potongan (kos makan/SPP) terlebih dahulu.');
+        }
+
+        if ($boyong->kosMakanBelumDibayar()) {
+            return back()->with('error', 'SK3 belum bisa dicetak karena pembayaran kos makan belum dikonfirmasi pengurus asrama.');
         }
 
         $boyong = $this->boyongService->terbitkan($boyong);

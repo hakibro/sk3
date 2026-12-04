@@ -94,6 +94,17 @@
 
                 <div class="mt-4 flex flex-col gap-2">
 
+                    @if ($boyong->kosMakanBelumDibayar() && $boyong->bisaDiubahOleh(Auth::user()))
+                        <form action="{{ route('boyong.kos-makan', $boyong->id) }}" method="POST" class="flex flex-col"
+                            onsubmit="return confirm('Konfirmasi kos makan Rp {{ number_format($boyong->kos_makan_bulan_berjalan, 0, ',', '.') }} sudah dibayar? Tindakan ini tidak bisa dibatalkan.')">
+                            @csrf
+                            @method('PATCH')
+                            <button class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white">
+                                <x-heroicon-o-banknotes class="h-4 w-4 mr-2" /> Konfirmasi Kos Makan Lunas
+                            </button>
+                        </form>
+                    @endif
+                    
                     <a href="{{ route('boyong.show', $boyong->id) }}"
                         class="inline-flex items-center justify-center rounded-lg border border-gray-200 px-3 py-2 text-xs font-bold text-gray-700">
                         <x-heroicon-o-eye class="h-4 w-4 mr-2" /> Lihat Data
@@ -210,6 +221,17 @@
                             <td class="px-4 py-4">
                                 <div class="flex flex-col items-end gap-2">
 
+                                    @if ($boyong->kosMakanBelumDibayar() && $boyong->bisaDiubahOleh(Auth::user()))
+                                        <form action="{{ route('boyong.kos-makan', $boyong->id) }}" method="POST" class="flex"
+                                            onsubmit="return confirm('Konfirmasi kos makan Rp {{ number_format($boyong->kos_makan_bulan_berjalan, 0, ',', '.') }} sudah dibayar? Tindakan ini tidak bisa dibatalkan.')">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button class="inline-flex items-center rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700">
+                                                <x-heroicon-o-banknotes class="h-4 w-4 mr-2" /> Konfirmasi Kos Makan Lunas
+                                            </button>
+                                        </form>
+                                    @endif
+                                    
                                     <a href="{{ route('boyong.show', $boyong->id) }}"
                                         class="inline-flex items-center rounded-lg border border-gray-200 px-3 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">
                                         <x-heroicon-o-eye class="h-4 w-4 mr-2" /> Lihat
