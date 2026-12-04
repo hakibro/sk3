@@ -63,8 +63,8 @@
                                     <strong>Ajukan</strong>
                                 </div>
                                 <div class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-3">
-                                    <span>Pengurus Pusat</span>
-                                    <strong>Validasi</strong>
+                                    <span>Tagihan Wajib</span>
+                                    <strong>Lunasi</strong>
                                 </div>
                                 <div class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-3">
                                     <span>Dokumen</span>
@@ -86,8 +86,8 @@
                 </div>
                 <div class="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
                     <div class="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">2</div>
-                    <h3 class="mt-4 font-bold">Validasi Pusat</h3>
-                    <p class="mt-2 text-sm leading-relaxed text-gray-600">Pengurus pusat menyetujui atau menolak pengajuan berdasarkan data sistem.</p>
+                    <h3 class="mt-4 font-bold">Pelunasan</h3>
+                    <p class="mt-2 text-sm leading-relaxed text-gray-600">Setelah seluruh tagihan wajib lunas, SK3 bisa dicetak tanpa persetujuan pengurus pusat.</p>
                 </div>
                 <div class="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
                     <div class="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">3</div>
