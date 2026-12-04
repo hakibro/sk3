@@ -2,6 +2,7 @@
     @php
         $sisaTagihan = $statusLunas[$siswa->idperson] ?? null;
         $isLunas = $sisaTagihan !== null && $sisaTagihan <= 0;
+        $pengajuanAktif = $siswa->boyong->first();
     @endphp
     <div
         class="bg-white px-4 py-3 rounded-xl shadow-sm border border-gray-100 flex flex-row items-center justify-between gap-3 hover:border-emerald-300 transition-all">
@@ -37,7 +38,13 @@
                 class="inline-flex items-center justify-center rounded-lg border border-gray-200 px-3 py-2 text-xs font-bold text-gray-600 hover:border-emerald-300 hover:text-emerald-700 w-full md:w-auto">
                 <x-heroicon-o-eye class="h-4 w-4 mr-2" /> Detail
             </a>
-            @if (Auth::user()->isAsrama())
+            @if (Auth::user()->isAsrama() && $pengajuanAktif)
+                <a href="{{ route('boyong.show', $pengajuanAktif->id) }}"
+                    class="inline-flex items-center justify-center rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-100 w-full md:w-auto">
+                    <x-heroicon-o-document-magnifying-glass class="h-4 w-4 mr-2" />
+                    {{ $pengajuanAktif->status === 'approved' ? 'Lihat SK3' : 'Lihat Pengajuan' }}
+                </a>
+            @elseif (Auth::user()->isAsrama())
                 <a href="{{ route('boyong.create', $siswa->idperson) }}"
                     class="inline-flex items-center justify-center rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800 w-full md:w-auto">
                     <x-heroicon-o-document-plus class="h-4 w-4 mr-2" /> SK3

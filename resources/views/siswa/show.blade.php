@@ -4,7 +4,13 @@
             <h2 class="text-2xl font-bold text-gray-800">{{ $siswa->nama }}</h2>
             <p class="text-sm text-gray-500">ID {{ $siswa->idperson }} | {{ $siswa->asrama ?? '-' }} | Kamar {{ $siswa->kamar ?? '-' }}</p>
         </div>
-        @if (Auth::user()->isAsrama())
+        @if (Auth::user()->isAsrama() && $pengajuanAktif)
+            <a href="{{ route('boyong.show', $pengajuanAktif->id) }}"
+                class="inline-flex items-center justify-center rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-800 hover:bg-amber-100">
+                <x-heroicon-o-document-magnifying-glass class="h-5 w-5 mr-2" />
+                {{ $pengajuanAktif->status === 'approved' ? 'Lihat SK3' : 'Lihat Pengajuan' }}
+            </a>
+        @elseif (Auth::user()->isAsrama())
             <a href="{{ route('boyong.create', $siswa->idperson) }}"
                 class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700">
                 <x-heroicon-o-document-plus class="h-5 w-5 mr-2" /> Ajukan SK3

@@ -65,6 +65,7 @@ class SiswaController extends Controller
 
         // 5. PAGINATION
         $siswas = $query->paginate(15)->withQueryString();
+        $siswas->getCollection()->load(['boyong' => fn ($q) => $q->whereIn('status', ['pending', 'approved'])->latest()]);
 
         $statusLunas = $siswas->getCollection()
             ->mapWithKeys(fn ($siswa) => [
@@ -142,8 +143,11 @@ class SiswaController extends Controller
         $detailTagihan = $this->pembayaranService->getDetailPembayaran($idperson);
         $summaryPeriode = $this->pembayaranService->getSummaryPerPeriode($idperson);
 
+        $pengajuanAktif = $siswa->boyong()->whereIn('status', ['pending', 'approved'])->latest()->first();
+
         return view('siswa.show', compact(
             'siswa',
+            'pengajuanAktif',
             'tunggakan',
             'detailTagihan',
             'summaryPeriode'
